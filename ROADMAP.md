@@ -1,0 +1,24 @@
+# Hitos
+
+## 0.2 · Beta privada
+
+Entregada la medición, la inspección local, las copias por sesión, la simulación, los controles de protección y la consulta opcional de totales.
+
+## 0.3 · Uso cotidiano
+
+La versión 0.3.1 añade mediciones de renderizado separadas de la caché y del perfil. La primera beta incorpora Cambios, frecuencia configurable, duración del inventario y comparaciones semanales con historial acotado.
+
+- Medir CPU y memoria del muestreo continuo y comparar inventarios incrementales con un recuento completo.
+- Crear un modo de demostración con proyectos sintéticos para capturas y vídeos.
+- Añadir interfaz bilingüe, revisar VoiceOver y probar más versiones de macOS.
+- Verificar la integración en distintos clientes MCP sin ampliar el acceso a conversaciones.
+
+## 0.4 · Recuperación
+
+- Probar cortes de energía, desconexiones del disco de destino, falta de espacio y cambios de formato.
+- Evaluar el respaldo de proyectos completos con manifiestos y restauraciones aisladas. Mantener fuera las credenciales y el estado de autenticación.
+- Evaluar acciones sobre cachés únicamente si se pueden separar del estado persistente y recuperar de forma comprobable.
+
+## 1.0 · Distribución
+
+Revisar el nombre, publicar la política de soporte y realizar una revisión de seguridad independiente. Antes de distribuir binarios, completar la firma del desarrollador, la notarización y las pruebas de actualización.

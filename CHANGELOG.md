@@ -1,0 +1,32 @@
+# Historial
+
+## 0.3.1-beta.1
+
+- Navegador separa memoria RSS, perfil y caché en disco. Incluye una comparación con referencia, una serie histórica y acceso a los procesos de renderizado de Codex.
+- Los registros anteriores siguen siendo legibles. La serie nueva indica las mediciones sin datos. El desglose queda en la aplicación local.
+- Primera publicación del código fuente con guía de contribución, plantillas de GitHub y controles de privacidad.
+
+## 0.3.0-beta.1
+
+- Nueva vista Cambios con comparación por categoría, cambios del disco, swap y memoria, acceso al desglose y al plan de revisión.
+- La comparación incluye categorías nuevas y desaparecidas. Los huecos y las mediciones con errores de inventario se indican en pantalla.
+- Frecuencia automática ajustable, modo manual y duración del último inventario. Historial acotado para comparar hasta una semana de actividad.
+
+## 0.2.1-beta.1
+
+- El diseño clásico incluye un selector de aspecto en la barra superior. Claro es el valor inicial, Oscuro usa la paleta oscura y Sistema sigue a macOS.
+- El aspecto elegido se conserva entre aperturas y se aplica también al lector de sesiones y a los diálogos de copias.
+
+## 0.2.0-beta.1
+
+- Nuevo resumen, navegación por tareas, tendencias y diagnóstico basado en mediciones locales.
+- Inspector de JSONL y Zstandard por bloques con límites de lectura.
+- Copias de sesiones cifradas, verificación y extracción independiente.
+- Protección de categorías, simulación y mantenimiento reversible de registros antiguos.
+- Guía del navegador, perfiles MCP y complementos.
+- API local de consulta por stdio, pruebas de integración y flujo de validación en macOS.
+- Identificador de aplicación independiente. La beta conserva su propio historial, separado del prototipo.
+
+## 0.1.0
+
+- Primer monitor de solo lectura con inventario de disco, proyectos, memoria y cambios por categoría.

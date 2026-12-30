@@ -1,0 +1,16 @@
+name: Proponer una mejora
+description: Explica qué decisión te gustaría tomar con la aplicación.
+body:
+  - type: textarea
+    id: use
+    attributes:
+      label: Caso de uso
+      description: Usa un ejemplo ficticio. Evita adjuntar informes, conversaciones o datos de tu equipo.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Resultado esperado y datos que deberían permanecer protegidos
+    validations:
+      required: true

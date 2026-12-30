@@ -1,0 +1,18 @@
+# Codex Monitor for macOS
+
+Source beta with a Spanish UI. This independent desktop utility measures local Codex storage, estimates process RSS and tracks system swap over time. Its dashboard keeps persistent browser data separate from caches.
+
+To build locally, install Apple command line tools, Homebrew packages zstd and libsodium, and Python 3 for integration tests. Run `./comprobar.sh`, `./build.sh` and `python3 Tests/smoke.py`. Open the application in dist. The output is ad hoc signed for the build machine's architecture and macOS major release.
+
+- **Resumen** sets a reference point. **Evolución** compares measurements. **Diagnóstico** explains changes using local rules.
+- **Cambios** compares two local inventories. It separates changes in disk usage, Codex storage, system swap and process memory. Choose manual sampling or intervals of 5, 15, 30 or 60 minutes in the sidebar.
+- **Proyectos** groups sessions by working directory. Reading a selected JSONL or Zstandard file shows a bounded preview in memory.
+- **Copias** opens encrypted single-session backups. Extraction writes a new plaintext file outside the application data folders. It cannot recreate authenticated web sessions or reinsert a chat into the index.
+- **Mi plan** simulates a review. It never clears caches. **Mantenimiento** can compress and restore eligible old diagnostic logs individually after confirmation when Codex and ChatGPT are closed. It retains one verified representation and removes the previous representation. Logs are private local files without extra encryption.
+- The optional CLI and MCP interface return aggregate reports. No registration, automatic cleanup or telemetry.
+
+**Navegador** shows the summed resident memory of recognized Codex renderer processes. **Ver procesos** opens a filtered list. **Ver evolución** displays this subset over time. Shared memory may be counted repeatedly. Process counts cannot identify tabs, websites or the memory that closing a page would release.
+
+[Build from source](../README.md#compilar-y-probar) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md). Use fictional examples in public issues. Report vulnerabilities through the repository’s private security channel.
+
+Code and documentation are available under the [MIT License](../LICENSE). Zstandard and libsodium retain their own licenses.

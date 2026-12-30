@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Comunicar una vulnerabilidad en privado
+    url: https://github.com/leduay/codex-monitor-macos/security/advisories/new
+    about: Evita incluir detalles sensibles en un informe público.

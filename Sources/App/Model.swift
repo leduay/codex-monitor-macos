@@ -76,6 +76,7 @@ class Model: ObservableObject {
             (defaults.stringArray(forKey: "plan") ?? []).compactMap(Kind.init(rawValue:)).filter(\.review)
         ).subtracting(locked)
     }
+    var rendererTrend: RendererTrend { RendererTrend(samples) }
     var referenceSample: Sample? { period.select(in: samples, pinned: baseline) }
     var changes: StorageComparison? { StorageComparison(previous: referenceSample, current: audit.sample) }
     var before: Sample? { changes?.previous }

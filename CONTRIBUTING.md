@@ -11,6 +11,15 @@ La rama principal es main. Trabaja en ramas breves y abre una solicitud de cambi
 | Tests | Archivos ficticios creados en una carpeta temporal y prueba de integración |
 | Scripts y Resources | Configuración de compilación, icono y avisos de terceros |
 
+## Cómo llega un cambio a una versión
+
+- **Propuestas**. Las incidencias permiten discutir mejoras y reproducir fallos con ejemplos ficticios. Para vulnerabilidades usa el [canal privado](SECURITY.md).
+- **Revisión**. Una rama corta y una solicitud de cambios permiten revisar el código, la documentación y las pruebas antes de integrar la mejora en `main`. Las contribuciones de la comunidad se revisan en este mismo repositorio.
+- **Integración**. La rama `main` puede incluir mejoras que aún no tienen una versión propia. Antes de integrar, comprueba los resultados de macOS y revisa el alcance de los datos que se leen o escriben.
+- **Entrega**. Una etiqueta identifica el commit exacto. Las notas de versión explican cómo probarlo, los límites conocidos y el estado de la entrega. Las betas se marcan como versiones preliminares.
+
+Los experimentos locales y los informes de diagnóstico quedan fuera del repositorio. Al preparar una contribución desde otro entorno, parte de la rama pública actual y transfiere únicamente los cambios revisados.
+
 ## Preparar una contribución
 
 Haz un fork, crea una rama desde main y usa datos ficticios. Antes de crear commits revisa el nombre y correo configurados para Git. Puedes usar [el correo privado de GitHub](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address). La identidad de los commits ya publicados forma parte del historial.

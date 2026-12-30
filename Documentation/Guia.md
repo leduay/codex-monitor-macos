@@ -21,6 +21,22 @@ El filtro reconoce los ejecutables `Codex (Aperitif Renderer)` y `Codex Helper (
 
 El RSS representa memoria residente. Varias páginas pueden utilizar un mismo proceso y una página puede requerir varios. También se puede renderizar la interfaz. El monitor no inspecciona URLs, cookies ni el contenido de las páginas. No permite atribuir memoria a una web concreta ni restaurar inicios de sesión.
 
+### Cuándo aparece «Aumento sostenido»
+
+En **Navegador**, despliega la tendencia para ver la hora, el RSS, el número de procesos y el swap del Mac en cada medición. La variación de la parte superior usa la referencia que elegiste. La tendencia usa su propia ventana reciente y sigue funcionando aunque tengas una referencia fija.
+
+El monitor parte de la medición más reciente y busca hacia atrás cuatro muestras separadas entre 4 y 75 minutos. Con el intervalo de 5 minutos suelen hacer falta unos 15 minutos desde la primera muestra. Pulsar varias veces seguidas actualiza el extremo de la serie. Una muestra sin renderizadores, un dato de procesos ausente, un salto de reloj hacia atrás o un intervalo demasiado largo interrumpen la serie.
+
+La beta muestra el aviso cuando se cumplen las tres condiciones siguientes.
+
+- El RSS aumenta al menos 32 MiB en cada uno de los tres pasos.
+- El crecimiento total alcanza al menos 256 MiB y el 15 % del valor inicial.
+- No hay una caída de 32 MiB o más entre dos lecturas sucesivas del intervalo, incluidas las lecturas intermedias.
+
+Por ejemplo, con cinco minutos entre muestras, 1.024 → 1.120 → 1.216 → 1.344 MiB activa el aviso. Una serie de 1.024 → 1.024 → 1.024 → 1.344 MiB termina en el mismo valor y solo indica un salto reciente.
+
+Los umbrales son orientativos. Más tareas pueden explicar la subida. Si aparece el aviso en **Diagnóstico**, abre el detalle y comprueba si también creció el número de procesos. Revisa la presión de memoria en Monitor de Actividad y vuelve a medir tras terminar el trabajo. El swap pertenece a todo el sistema. El aviso desaparece cuando la ventana reciente deja de cumplir el criterio. No ejecuta ninguna acción.
+
 ## Cuando el disco se llena
 
 Fija una referencia en Resumen. Deja que el monitor mida mientras trabajas y compara las curvas en Evolución. En la barra lateral puedes elegir Solo manual o medir cada 5, 15, 30 o 60 minutos. La app también mide al abrir y al pulsar ⌘R. El pie muestra los segundos que duró el inventario, incluidos los tiempos de espera. Para detener el muestreo automático selecciona Solo manual o sal con ⌘Q. El aviso de espacio libre aparece dentro de la ventana. Se ajusta en Diagnóstico.

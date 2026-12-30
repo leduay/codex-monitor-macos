@@ -72,7 +72,7 @@ struct Finding: Identifiable {
 }
 
 extension Audit {
-    func findings(previous: Sample?, limit: Int) -> [Finding] {
+    func findings(previous: Sample?, limit: Int, rendererTrend: RendererTrend? = nil) -> [Finding] {
         var items: [Finding] = []
         if sample.issues > 0 || !indexOK {
             items.append(
@@ -89,6 +89,9 @@ extension Audit {
                     body:
                         "Estás por debajo de tu aviso de \(limit) GiB. Antes de iniciar una descarga grande, elige un destino con espacio suficiente.",
                     category: nil))
+        }
+        if let trend = rendererTrend, trend.points.last?.date == sample.id, let finding = trend.finding {
+            items.append(finding)
         }
         if let report = StorageComparison(previous: previous, current: sample) {
             if let top = report.rows.max(by: { $0.difference < $1.difference }),

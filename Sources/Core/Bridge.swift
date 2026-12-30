@@ -1,6 +1,6 @@
 import Foundation
 
-let monitorVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.1"
+let monitorVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.2"
 
 /// Opt-in local MCP transport. No API for paths, prompts, process control or maintenance.
 final class MonitorBridge {

@@ -13,6 +13,8 @@ To build locally, install Apple command line tools, Homebrew packages zstd and l
 
 **Navegador** shows the summed resident memory of recognized Codex renderer processes. **Ver procesos** opens a filtered list. **Ver evolución** displays this subset over time. Shared memory may be counted repeatedly. Process counts cannot identify tabs, websites or the memory that closing a page would release.
 
+Expand the trend in **Navegador** to inspect four recent readings. **Aumento sostenido** flags repeated growth in renderer RSS. It is a local heuristic, independent of the pinned baseline. Check process counts and system memory pressure before drawing conclusions. The monitor takes no automatic action.
+
 [Build from source](../README.md#compilar-y-probar) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md). Use fictional examples in public issues. Report vulnerabilities through the repository’s private security channel.
 
 Code and documentation are available under the [MIT License](../LICENSE). Zstandard and libsodium retain their own licenses.

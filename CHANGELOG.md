@@ -1,5 +1,10 @@
 # Historial
 
+## En desarrollo
+
+- Navegador distingue aumentos sostenidos de memoria de renderizado de los picos aislados. El detalle muestra las cuatro mediciones recientes junto al número de procesos y el swap del sistema.
+- Diagnóstico enlaza al detalle cuando se cumplen los criterios. Se reutiliza el historial local, sin sondeos adicionales ni cambios en las exportaciones CLI y MCP.
+
 ## 0.3.1-beta.1
 
 - Navegador separa memoria RSS, perfil y caché en disco. Incluye una comparación con referencia, una serie histórica y acceso a los procesos de renderizado de Codex.

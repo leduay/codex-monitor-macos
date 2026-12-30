@@ -55,5 +55,6 @@ import SQLite3
         try bridgeChecks()
         try changeChecks()
         try rendererChecks()
+        trendChecks()
     }
 }

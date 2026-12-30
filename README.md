@@ -2,7 +2,7 @@
 
 [![Pruebas en macOS](https://github.com/leduay/codex-monitor-macos/actions/workflows/macOS.yml/badge.svg?branch=main)](https://github.com/leduay/codex-monitor-macos/actions/workflows/macOS.yml)
 
-**Beta 0.3.1 para macOS** · SwiftUI · Interfaz en español · [English overview](Documentation/English.md)
+**Beta para macOS** · [Versiones publicadas](https://github.com/leduay/codex-monitor-macos/releases) · SwiftUI · Interfaz en español · [English overview](Documentation/English.md)
 
 Una ventana para investigar por qué cambia el espacio libre mientras trabajas con Codex. Separa los datos locales, la memoria de los procesos y el intercambio de macOS. Puedes explorar sesiones comprimidas, preservar una conversación y evaluar acciones sin cerrar tu trabajo.
 
@@ -13,6 +13,7 @@ Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fu
 | Pregunta | Dónde mirar | Cómo interpretarlo |
 | --- | --- | --- |
 | ¿Cuánta memoria usa el renderizado? | Navegador → Ver procesos | RSS de los procesos identificados. Pueden incluir la interfaz y compartir memoria. |
+| ¿Es un pico o sigue subiendo? | Navegador → Tendencia | [Consulta las cuatro mediciones](Documentation/Guia.md#cuándo-aparece-aumento-sostenido) y comprueba si también hay más procesos. |
 | ¿La RAM está afectando al disco? | Evolución → Swap | Compara el intercambio de todo el Mac con el espacio libre y el RSS. La coincidencia temporal es una pista. |
 | ¿Qué ocupa el navegador en disco? | Navegador → Perfil y caché | Los datos persistentes y los recursos temporales se miden por separado. |
 | ¿Qué son los archivos .jsonl.zst? | Proyectos → Leer | Son registros comprimidos con Zstandard. Puedes inspeccionar una vista limitada en memoria. |
@@ -62,6 +63,8 @@ Las bibliotecas se enlazan estáticamente. Es posible indicar las rutas con ZSTD
 El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` proporciona una sola herramienta de consulta mediante entrada y salida estándar. No se registra automáticamente en ningún cliente. [Integración y límites de privacidad](Documentation/MCP.md).
 
 ## Desarrollo
+
+La rama `main` contiene cambios revisados y puede adelantarse a la última versión publicada. Para reproducir una entrega concreta, usa la etiqueta correspondiente en [Releases](https://github.com/leduay/codex-monitor-macos/releases). Las entregas en evaluación se identifican como *pre-release*.
 
 - [Historial de versiones](CHANGELOG.md)
 - [Próximos hitos](ROADMAP.md)

@@ -13,6 +13,44 @@ extension Dashboard {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    func trendDetails(_ trend: RendererTrend) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 9) {
+                    Grid(alignment: .leading, horizontalSpacing: 26, verticalSpacing: 4) {
+                        GridRow {
+                            Text("Medición")
+                            Text("RSS")
+                            Text("Procesos")
+                            Text("Swap del Mac")
+                        }.foregroundStyle(.secondary)
+                        ForEach(trend.points, id: \.date) { point in
+                            GridRow {
+                                Text(dateText(point.date))
+                                Text(size(point.rss))
+                                Text(String(point.count))
+                                Text(size(point.swap))
+                            }
+                        }
+                    }.monospacedDigit()
+                    Text(
+                        "La tendencia usa cuatro mediciones recientes, independientemente de la referencia fija. Se marca si el RSS sube al menos 32 MiB en cada paso y acumula 256 MiB o más y al menos un 15 %. Un aumento por sí solo no demuestra una fuga de memoria."
+                    )
+                    .fixedSize(horizontal: false, vertical: true).foregroundStyle(.secondary)
+                }.padding(.top, 6)
+            } label: {
+                Label(trend.summary, systemImage: trend.sustained ? "arrow.up.right" : "chart.xyaxis.line")
+                    .font(.headline)
+            }
+            Text(trend.context).font(.callout).foregroundStyle(.secondary)
+            if trend.sustained {
+                Text(trend.recommendation).fixedSize(horizontal: false, vertical: true)
+            }
+        }.padding(12).background(
+            (trend.sustained ? Color.orange : Color.indigo).opacity(0.09),
+            in: RoundedRectangle(cornerRadius: 10))
+    }
+
     var rendererPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -44,6 +82,9 @@ extension Dashboard {
                 }
             } else {
                 Text(model.scanning ? "Consultando procesos…" : "Medición de procesos no disponible.")
+            }
+            if let stats = sample.codexRenderers, stats.count > 0 {
+                trendDetails(model.rendererTrend)
             }
             Divider()
             Text(

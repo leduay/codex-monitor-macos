@@ -8,6 +8,8 @@ Entregada la medición, la inspección local, las copias por sesión, la simulac
 
 La versión 0.3.1 añade mediciones de renderizado separadas de la caché y del perfil. La primera beta incorpora Cambios, frecuencia configurable, duración del inventario y comparaciones semanales con historial acotado.
 
+En evaluación está el aviso de crecimiento sostenido en el renderizado. El siguiente paso es contrastar los umbrales con cargas ficticias de distinta duración y número de procesos.
+
 - Medir CPU y memoria del muestreo continuo y comparar inventarios incrementales con un recuento completo.
 - Crear un modo de demostración con proyectos sintéticos para capturas y vídeos.
 - Añadir interfaz bilingüe, revisar VoiceOver y probar más versiones de macOS.

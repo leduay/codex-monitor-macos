@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- Procesos incorpora una medición rápida independiente del inventario y un orden por aumento de RSS. Distingue procesos nuevos, persistentes y ausentes. La tendencia individual se calcula en memoria.
 - Navegador distingue aumentos sostenidos de memoria de renderizado de los picos aislados. El detalle muestra las cuatro mediciones recientes junto al número de procesos y el swap del sistema.
 - Diagnóstico enlaza al detalle cuando se cumplen los criterios. Se reutiliza el historial local, sin sondeos adicionales ni cambios en las exportaciones CLI y MCP.
 

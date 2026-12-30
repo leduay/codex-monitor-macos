@@ -108,7 +108,10 @@ struct Dashboard: View {
                         GeometryReader { frame in
                             projects.frame(width: frame.size.width, height: frame.size.height)
                         }
-                    case .jobs: jobs
+                    case .jobs:
+                        GeometryReader { frame in
+                            jobs.frame(width: frame.size.width, height: frame.size.height)
+                        }
                     case .timeline: evolution
                     case .plan: plan
                     case .browser: browserView
@@ -124,7 +127,7 @@ struct Dashboard: View {
                         ProgressView().controlSize(.small)
                         Text("Actualizando…")
                     } else {
-                        Text("Medición · " + dateText(sample.id))
+                        Text("Inventario · " + dateText(sample.id))
                         if let seconds = model.scanSeconds {
                             Text("· " + seconds.formatted(.number.precision(.fractionLength(2))) + " s")
                                 .monospacedDigit().help("Duración del último inventario local")

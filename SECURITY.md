@@ -5,6 +5,7 @@ El monitor no instala agentes de inicio, no incluye telemetría y no requiere un
 ## Fronteras de acceso
 
 - El escáner consulta metadatos, nombres de ejecutables y dos campos de rutas del índice de estado. El índice se abre solo para lectura y sin integrar WAL. El resultado sirve para orientar al usuario.
+- Para distinguir procesos, la interfaz consulta también la hora de inicio. Los identificadores, nombres de ejecutables y horas de inicio de los renderizadores se usan en memoria. Las preferencias y los informes CLI y MCP omiten las identidades y las series individuales. La medición rápida actualiza solo la vista Procesos.
 - Las rutas y los nombres de proyectos pueden aparecer en pantalla. Las preferencias guardan totales, fechas, contadores, referencia y opciones. No compartas capturas reales de tus proyectos.
 - El lector y el respaldo de sesiones requieren que el usuario elija un archivo desde la interfaz. Las conversaciones pueden contener información confidencial. El contenido se representa como texto.
 - Las copias CMVAULT1 utilizan sal aleatoria de 16 bytes, PBKDF2-HMAC-SHA256 con 600.000 iteraciones y secretstream de libsodium. Tras la cabecera se procesan bloques autenticados de hasta 64 KiB de contenido y se exige un bloque final. El primer byte del contenido indica si el archivo está comprimido. La contraseña no se escribe en preferencias. El formato es experimental y no ha pasado una auditoría externa.

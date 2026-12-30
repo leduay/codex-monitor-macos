@@ -21,6 +21,23 @@ El filtro reconoce los ejecutables `Codex (Aperitif Renderer)` y `Codex Helper (
 
 El RSS representa memoria residente. Varias páginas pueden utilizar un mismo proceso y una página puede requerir varios. También se puede renderizar la interfaz. El monitor no inspecciona URLs, cookies ni el contenido de las páginas. No permite atribuir memoria a una web concreta ni restaurar inicios de sesión.
 
+### Comparar procesos sin volver a recorrer el disco
+
+En **Navegador → Ver procesos**, pulsa **Medir solo procesos**. La hora junto al botón corresponde a la tabla. La hora del pie corresponde al último inventario completo. La lectura rápida evita recorrer carpetas, consultar conversaciones o actualizar el historial de disco. Usa ⌘R para actualizar también el resto de las vistas.
+
+Elige **Mayor RSS** para ordenar por memoria actual o **Mayor aumento** para ver primero las variaciones más altas desde la lectura anterior de procesos. En este segundo orden, los procesos nuevos quedan al final porque carecen de una cifra anterior.
+
+| Indicador | Cómo leerlo |
+| --- | --- |
+| Mismos procesos | Cambio de RSS de quienes aparecen en ambas lecturas. |
+| Nuevos | RSS de procesos que aparecen ahora y estaban ausentes en la lectura anterior. |
+| Ausentes | Se resta el último RSS de los procesos que dejaron de aparecer. El valor no mide memoria liberada. |
+| Tendencia | El contador muestra cuántas lecturas espaciadas hay. Con cuatro se muestra «Sostenido» o «Sin aviso» según la regla de la sección siguiente, aplicada a ese proceso. |
+
+Por ejemplo, si los mismos procesos crecen 90 MiB, aparecen otros con 120 MiB y desaparece uno que sumaba 50 MiB, la diferencia del grupo es de +160 MiB. La suma puede diferir ligeramente de las cifras redondeadas en pantalla.
+
+La app distingue procesos por identificador, hora de inicio con precisión de segundos y nombre del ejecutable. Es una aproximación. Los datos individuales se conservan en memoria hasta 64 lecturas por renderizador activo. Se descartan cuando deja de aparecer, al salir de la app, si falla la consulta o si hay más de 75 minutos entre lecturas. El historial agregado del navegador es independiente y puede abarcar varias aperturas. Las mediciones rápidas se usan solo en **Procesos**.
+
 ### Cuándo aparece «Aumento sostenido»
 
 En **Navegador**, despliega la tendencia para ver la hora, el RSS, el número de procesos y el swap del Mac en cada medición. La variación de la parte superior usa la referencia que elegiste. La tendencia usa su propia ventana reciente y sigue funcionando aunque tengas una referencia fija.

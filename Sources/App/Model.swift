@@ -61,6 +61,9 @@ class Model: ObservableObject {
         }
     }
     @Published var sortByGrowth = false
+    @Published var processWatch = ProcessWatch()
+    @Published var measuringProcesses = false
+    @Published var orderByChange = false
     @Published var onlyCodexRenderers = false
     @Published var metric = "Libre"
     let defaults = UserDefaults.standard
@@ -104,18 +107,34 @@ class Model: ObservableObject {
         if selected.contains(k) { selected.remove(k) } else { selected.insert(k) }
         defaults.set(selected.map(\.rawValue), forKey: "plan")
     }
+    func refreshProcesses() {
+        guard !scanning && !working && !measuringProcesses else { return }
+        measuringProcesses = true
+        DispatchQueue.global(qos: .utility).async {
+            let date = Date()
+            let jobs = processes(trackingStarts: true)
+            DispatchQueue.main.async {
+                if !self.scanning && date > self.audit.sample.id {
+                    self.processWatch.record(jobs, at: date)
+                }
+                self.measuringProcesses = false
+            }
+        }
+    }
+
     func refresh() {
         guard !scanning && !working else { return }
         scanning = true
         DispatchQueue.global(qos: .utility).async {
             let start = ProcessInfo.processInfo.systemUptime
-            let result = Scanner().run()
+            let result = Scanner().run(trackingStarts: true)
             let elapsed = ProcessInfo.processInfo.systemUptime - start
             DispatchQueue.main.async {
                 if self.startingSizes == nil && result.indexOK {
                     self.startingSizes = result.projects.mapValues(\.bytes)
                 }
                 self.scanSeconds = elapsed
+                self.processWatch.record(result.jobs, at: result.sample.id)
                 self.audit = result
                 self.scanning = false
                 self.samples = SampleHistory.adding(result.sample, to: self.samples)

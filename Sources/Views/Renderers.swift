@@ -3,6 +3,7 @@ import SwiftUI
 extension Dashboard {
     func showJobs(onlyRenderers: Bool = false) {
         model.onlyCodexRenderers = onlyRenderers
+        model.orderByChange = false
         model.page = .jobs
     }
 

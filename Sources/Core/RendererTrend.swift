@@ -19,13 +19,20 @@ struct RendererTrend {
     let sustained: Bool
 
     init(_ history: [Sample]) {
+        self.init(
+            observations: history.map { sample in
+                guard let stats = sample.codexRenderers, stats.count > 0, stats.rss > 0 else { return nil }
+                return Point(date: sample.id, rss: stats.rss, count: stats.count, swap: sample.swap)
+            })
+    }
+
+    init(observations: [Point?]) {
         var selected: [Point] = []
         var latest: Point?
         var dip = false
         // Work backwards so a manual refresh can update the endpoint. Never bridge missing data.
-        for sample in history.reversed() {
-            guard let stats = sample.codexRenderers, stats.count > 0, stats.rss > 0 else { break }
-            let point = Point(date: sample.id, rss: stats.rss, count: stats.count, swap: sample.swap)
+        for observation in observations.reversed() {
+            guard let point = observation else { break }
             if let newer = latest {
                 guard newer.date > point.date else { break }
                 if point.rss - newer.rss >= Self.minStep { dip = true }

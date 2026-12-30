@@ -101,6 +101,7 @@ struct Bucket {
 }
 struct Job: Identifiable {
     let id: Int, parent: Int, rss: Int64, cpu: Double, path: String
+    var started: String? = nil
     var name: String { (path as NSString).lastPathComponent }
     var render: Bool { name.contains("Renderer") }
     var codexRenderer: Bool {
@@ -125,12 +126,31 @@ func related(_ all: [Job]) -> [Job] {
     }
     return all.filter { ids.contains($0.id) }.sorted { $0.rss > $1.rss }
 }
-func processes() -> [Job]? {
+func parseJob(_ line: Substring, trackingStarts: Bool) -> Job? {
+    let pathIndex = trackingStarts ? 9 : 4
+    let fields = line.split(separator: " ", maxSplits: pathIndex, omittingEmptySubsequences: true)
+    guard fields.count == pathIndex + 1, let id = Int(fields[0]), let parent = Int(fields[1]),
+        let rss = Int64(fields[2]), rss >= 0, rss <= Int64.max / 1024, let cpu = Double(fields[3])
+    else { return nil }
+    var job = Job(
+        id: id, parent: parent, rss: rss * 1024, cpu: cpu,
+        path: String(fields[pathIndex]).trimmingCharacters(in: .whitespaces))
+    if trackingStarts && job.codexRenderer {
+        guard fields[7].count == 8, fields[7].split(separator: ":").count == 3,
+            Int(fields[6]) != nil, Int(fields[8]) != nil
+        else { return nil }
+        job.started = fields[4...8].joined(separator: " ")
+    }
+    return job
+}
+
+func processes(trackingStarts: Bool = false) -> [Job]? {
     let task = Process()
     let pipe = Pipe()
     task.executableURL = URL(fileURLWithPath: "/bin/ps")
-    task.arguments = ["-axww", "-o", "pid=,ppid=,rss=,%cpu=,comm="]
-    task.environment = ["LC_ALL": "C"]
+    let columns = trackingStarts ? "pid=,ppid=,rss=,%cpu=,lstart=,comm=" : "pid=,ppid=,rss=,%cpu=,comm="
+    task.arguments = ["-axww", "-o", columns]
+    task.environment = ["LC_ALL": "C", "TZ": "UTC"]
     task.standardOutput = pipe
     task.standardError = FileHandle.nullDevice
     do { try task.run() } catch { return nil }
@@ -138,13 +158,7 @@ func processes() -> [Job]? {
     task.waitUntilExit()
     guard task.terminationStatus == 0 else { return nil }
     let parsed: [Job] = String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
-        let f = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
-        guard f.count == 5, let id = Int(f[0]), let parent = Int(f[1]), let rss = Int64(f[2]),
-            let cpu = Double(f[3])
-        else { return nil }
-        return Job(
-            id: id, parent: parent, rss: rss * 1024, cpu: cpu,
-            path: String(f[4]).trimmingCharacters(in: .whitespaces))
+        parseJob(line, trackingStarts: trackingStarts)
     }
     guard parsed.contains(where: { $0.id == getpid() }) else { return nil }
     return related(parsed)
@@ -327,7 +341,7 @@ final class Scanner {
             audit.projects[dir]!.bytes += bytes
         }
     }
-    func run(system: Bool = true) -> Audit {
+    func run(system: Bool = true, trackingStarts: Bool = false) -> Audit {
         var info = stat()
         var fs = statfs()
         guard lstat(home, &info) == 0 else {
@@ -344,7 +358,7 @@ final class Scanner {
             if sysctlbyname("vm.swapusage", &swap, &length, nil, 0) == 0 {
                 audit.sample.swap = Int64(swap.xsu_used)
             }
-            audit.jobs = processes()
+            audit.jobs = processes(trackingStarts: trackingStarts)
             audit.sample.rss = audit.jobs?.reduce(0) { $0 + $1.rss }
             audit.sample.renders = audit.jobs?.filter(\.render).count
             audit.sample.codexRenderers = audit.jobs.map(RendererStats.init)

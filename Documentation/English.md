@@ -13,6 +13,8 @@ To build locally, install Apple command line tools, Homebrew packages zstd and l
 
 **Navegador** shows the summed resident memory of recognized Codex renderer processes. **Ver procesos** opens a filtered list. **Ver evolución** displays this subset over time. Shared memory may be counted repeatedly. Process counts cannot identify tabs, websites or the memory that closing a page would release.
 
+In **Navegador → Ver procesos**, select **Medir solo procesos** to refresh the process list without scanning storage. **Mayor aumento** sorts by RSS change since the last process reading. New and missing processes are accounted for separately. Per-process history is limited to 64 readings per active renderer, kept in memory and excluded from reports.
+
 Expand the trend in **Navegador** to inspect four recent readings. **Aumento sostenido** flags repeated growth in renderer RSS. It is a local heuristic, independent of the pinned baseline. Check process counts and system memory pressure before drawing conclusions. The monitor takes no automatic action.
 
 [Build from source](../README.md#compilar-y-probar) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md). Use fictional examples in public issues. Report vulnerabilities through the repository’s private security channel.

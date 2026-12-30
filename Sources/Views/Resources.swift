@@ -76,40 +76,6 @@ extension Dashboard {
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
-    var jobs: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let all = audit.jobs {
-                let rows = model.onlyCodexRenderers ? all.filter(\.codexRenderer) : all
-                HStack {
-                    Text("\(rows.count) procesos · \(size(rows.reduce(0) { $0 + $1.rss })) RSS")
-                        .font(.title2).bold()
-                    Spacer()
-                    Toggle("Solo renderizadores de Codex", isOn: $model.onlyCodexRenderers)
-                        .toggleStyle(.switch)
-                }
-                Text(
-                    "ChatGPT, Codex y procesos descendientes en la medición. Un proceso puede atender varias páginas o la propia interfaz. MCP se identifica solo si figura en el nombre. RSS puede contar memoria compartida varias veces."
-                ).foregroundStyle(.secondary)
-                if rows.isEmpty {
-                    Text("Sin coincidencias en esta medición.").foregroundStyle(.secondary)
-                }
-                Table(rows) {
-                    TableColumn("Proceso", value: \.name)
-                    TableColumn("Grupo", value: \.group).width(115)
-                    TableColumn("PID") { Text(String($0.id)) }.width(58)
-                    TableColumn("Padre") { Text(String($0.parent)) }.width(58)
-                    TableColumn("CPU") { Text(String(format: "%.1f %%", $0.cpu)) }.width(72)
-                    TableColumn("RSS") { Text(size($0.rss)) }.width(90)
-                }.monospacedDigit()
-            } else {
-                Text("macOS no permitió consultar procesos en este entorno.")
-            }
-            Button("Abrir Monitor de Actividad") {
-                NSWorkspace.shared.open(
-                    URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
-            }
-        }.padding()
-    }
     func value(_ s: Sample) -> Int64? {
         switch model.metric {
         case "Libre": return s.free

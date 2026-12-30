@@ -13,6 +13,7 @@ Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fu
 | Pregunta | Dónde mirar | Cómo interpretarlo |
 | --- | --- | --- |
 | ¿Cuánta memoria usa el renderizado? | Navegador → Ver procesos | RSS de los procesos identificados. Pueden incluir la interfaz y compartir memoria. |
+| ¿Qué proceso creció más? | Navegador → Ver procesos → Mayor aumento | Pulsa **Medir solo procesos** para [comparar dos lecturas](Documentation/Guia.md#comparar-procesos-sin-volver-a-recorrer-el-disco) sin volver a recorrer el disco. |
 | ¿Es un pico o sigue subiendo? | Navegador → Tendencia | [Consulta las cuatro mediciones](Documentation/Guia.md#cuándo-aparece-aumento-sostenido) y comprueba si también hay más procesos. |
 | ¿La RAM está afectando al disco? | Evolución → Swap | Compara el intercambio de todo el Mac con el espacio libre y el RSS. La coincidencia temporal es una pista. |
 | ¿Qué ocupa el navegador en disco? | Navegador → Perfil y caché | Los datos persistentes y los recursos temporales se miden por separado. |

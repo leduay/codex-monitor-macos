@@ -18,7 +18,7 @@ class Model: ObservableObject {
     @Published var lastPulseCost: ScanCost?
     @Published var scanCost: ScanCost?
     @Published var samplingActivity = false
-    @Published var audit = Audit()
+    @Published var audit = Audit() { didSet { updateOptimization() } }
     @Published var scanning = false
     @Published var scanSeconds: TimeInterval?
     @Published var period: ComparisonPeriod = .reference
@@ -50,11 +50,34 @@ class Model: ObservableObject {
     }
     @Published var fileFilter = "Todas"
     @Published var sheet: SessionAction?
+    @Published var optimizerOpen = false
+    @Published var historyOpen = false
+    @Published var logExclusions = Set<String>() { didSet { updateOptimization() } }
+    @Published var logPreview: SavingsPreview?
+    @Published var logHistory = OptimizationHistory()
+    private(set) var optimization = OptimizationPlan(Audit(), protected: false)
+    private func updateOptimization() {
+        optimization = OptimizationPlan(audit, protected: locked.contains(.logs), excluding: logExclusions)
+    }
+    func exclude(_ item: LogItem) {
+        if !logExclusions.insert(item.reference).inserted { logExclusions.remove(item.reference) }
+        defaults.set(Array(logExclusions), forKey: "logExclusions")
+    }
+    func recordOptimization(_ run: OptimizationRun) {
+        guard run.mode != .simulate else { return }
+        logHistory.record(run)
+        defaults.set(try? JSONEncoder().encode(logHistory), forKey: "logHistory")
+    }
+    func openOptimizer(history: Bool = false) {
+        guard !scanning && !working else { return }
+        historyOpen = history
+        optimizerOpen = true
+    }
     @Published var logPending: LogItem?
     @Published var logRestoring = false
     @Published var working = false
     @Published var status = ""
-    @Published var locked: Set<Kind> = []
+    @Published var locked: Set<Kind> = [] { didSet { updateOptimization() } }
     func setLock(_ kind: Kind) {
         guard kind.review else { return }
         if locked.contains(kind) {
@@ -72,7 +95,10 @@ class Model: ObservableObject {
         page = .disk
     }
     func applyLog(_ item: LogItem, restore: Bool) {
-        guard !working && !scanning && (restore || !locked.contains(.logs)) else { return }
+        guard
+            !working && !scanning
+                && (restore || (!locked.contains(.logs) && !logExclusions.contains(item.reference)))
+        else { return }
         working = true
         status = ""
         DispatchQueue.global(qos: .utility).async {
@@ -96,6 +122,15 @@ class Model: ObservableObject {
     @Published var metric = "Libre"
     let defaults = UserDefaults.standard
     init() {
+        logExclusions = Set(defaults.stringArray(forKey: "logExclusions") ?? [])
+        if let data = defaults.data(forKey: "logPreview") {
+            logPreview = try? JSONDecoder().decode(SavingsPreview.self, from: data)
+        }
+        if let data = defaults.data(forKey: "logHistory"),
+            let value = try? JSONDecoder().decode(OptimizationHistory.self, from: data)
+        {
+            logHistory = value
+        }
         sessionPlan.pins = Set(defaults.stringArray(forKey: "sessionProtection") ?? [])
         activityArchive = ActivityArchive(data: defaults.data(forKey: "activitySummaries"))
         if let data = defaults.data(forKey: "samples") {
@@ -188,8 +223,8 @@ class Model: ObservableObject {
         }
     }
 
-    func refresh(_ action: Measurement = .normal) {
-        guard !scanning && !working && sheet == nil else { return }
+    func refresh(_ action: Measurement = .normal, fromOptimizer: Bool = false) {
+        guard !scanning && !working && sheet == nil && (!optimizerOpen || fromOptimizer) else { return }
         if action == .startActivity && activity != nil { return }
         if action == .finishActivity && (activity == nil || samplingActivity) { return }
         scanning = true

@@ -8,6 +8,12 @@ Una ventana para investigar por qué cambia el espacio libre mientras trabajas c
 
 Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fuente](#compilar-y-probar) · [Guía](Documentation/Guia.md) · [Seguridad](SECURITY.md) · [Colaborar](CONTRIBUTING.md)
 
+## Optimizar ahora
+
+En **Resumen** puedes [calcular el ahorro, comprimir y recuperar registros de diagnóstico antiguos](Documentation/Optimizar.md). La simulación funciona mientras trabajas. Para aplicar o deshacer una operación, el monitor requiere que Codex y ChatGPT estén cerrados. Antes de confirmar puedes excluir archivos. Los resultados indican cuánto cambió la ocupación en disco.
+
+La app funciona por sí sola. El [MCP local de solo lectura](Documentation/MCP.md) permite consultar desde Codex el consumo de memoria, las recomendaciones y el plan de optimización sin claves API adicionales. La conexión guiada y la Skill son el siguiente hito de la [hoja de ruta](ROADMAP.md).
+
 ## ¿Qué está creciendo?
 
 | Pregunta | Dónde mirar | Cómo interpretarlo |
@@ -38,7 +44,7 @@ En la barra superior puedes elegir **Claro**, **Oscuro** o **Sistema**. La prime
 3. En **Diagnóstico**, identifica cambios que justifican una revisión. Las recomendaciones se calculan localmente. La app no abre chats para generarlas.
 4. En **Proyectos**, filtra por carpeta y formato. **Leer** abre una vista limitada en memoria de la sesión elegida. El menú de la fila permite crear una copia cifrada.
 5. En **Mi plan**, simula una selección o protege categorías. La suma de la selección no garantiza el espacio recuperable.
-6. **Mantenimiento** es una operación independiente. Solo permite comprimir o restaurar un registro de diagnóstico por vez y pide confirmación. Requiere que ChatGPT y Codex ya estén cerrados.
+6. **Mantenimiento** permite gestionar registros individuales y acceder al mismo optimizador por lotes. Requiere que ChatGPT y Codex ya estén cerrados.
 
 La app no borra cachés, no mata procesos, no abre cookies ni escribe en las bases de Codex. El acceso a cada sitio sigue dependiendo de sus propias políticas de expiración. Consulta [la guía de uso y recuperación](Documentation/Guia.md) antes de intervenir.
 
@@ -66,7 +72,7 @@ Las bibliotecas se enlazan estáticamente. Es posible indicar las rutas con ZSTD
 "dist/Codex Monitor.app/Contents/MacOS/CodexMonitor" --report
 ```
 
-El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` proporciona una sola herramienta de consulta mediante entrada y salida estándar. No se registra automáticamente en ningún cliente. [Integración y límites de privacidad](Documentation/MCP.md).
+El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` proporciona cuatro herramientas de consulta mediante entrada y salida estándar. No se registra automáticamente en ningún cliente. [Integración y límites de privacidad](Documentation/MCP.md).
 
 ## Desarrollo
 

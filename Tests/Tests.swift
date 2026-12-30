@@ -52,6 +52,7 @@ import SQLite3
         try recoveryChecks(root)
         try sessionChecks(root)
         try logChecks(root)
+        try optimizerChecks(root)
         try largeBackup(root)
         try bridgeChecks()
         try changeChecks()

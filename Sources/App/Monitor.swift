@@ -180,6 +180,9 @@ struct Dashboard: View {
                     SessionPanel(action: sheet).preferredColorScheme(appearance.colorScheme)
                 }
             }
+            .sheet(isPresented: $model.optimizerOpen) {
+                OptimizerPanel(model: model).preferredColorScheme(appearance.colorScheme)
+            }
             .onAppear { model.refresh() }
             .task(id: model.activity?.id) {
                 guard let id = model.activity?.id else { return }

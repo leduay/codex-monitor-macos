@@ -107,8 +107,10 @@ La copia corresponde a un solo archivo, no incluye una copia separada de adjunto
 
 ## Mantenimiento de registros
 
+Para revisar un lote, calcular el ahorro y deshacer cambios sigue [Optimizar ahora](Optimizar.md). Para recuperar un único registro utiliza **Mantenimiento**.
+
 Se aceptan registros propios con nombre codex-desktop-*.log en una ruta de fecha, sin enlaces, con más de siete días desde su última modificación y de 128 KiB a 16 MiB. El monitor comprueba la identidad del archivo, solicita bloqueo, comprime con LZFSE y verifica el resultado. Si el ahorro lógico no supera 64 KiB, conserva el original.
 
 La copia comprimida está en `~/Library/Application Support/CodexMonitor/Logs`. Es privada a nivel de permisos locales y no incorpora cifrado. Tras verificarla se retira el archivo de origen. **Restaurar** recupera los bytes en su ubicación original y retira la copia comprimida. Se conserva la fecha de modificación. No se garantiza la preservación de atributos extendidos ni permisos originales. No elimines la carpeta de soporte si contiene registros que necesitas.
 
-El monitor comprueba dos veces si hay procesos de la aplicación y exige confirmación por archivo. No programes operaciones mientras otro cliente pueda abrirse o escribir. Si hay colisión o una interrupción, conserva ambas copias y revisa su integridad. No se ofrece borrado masivo.
+El monitor comprueba los procesos antes y durante la operación y exige confirmación individual o por lote. No programes operaciones mientras otro cliente pueda abrirse o escribir. Si hay colisión o una interrupción, conserva ambas copias y revisa su integridad. No se ofrece borrado masivo.

@@ -16,6 +16,12 @@ La prueba de rendimiento contrasta 30 consultas a una clasificación de 2.000 pr
 
 En la interfaz, comprobar la lista vacía y con filas, los tres aspectos, el aviso al ocultar una fila marcada y el retorno a la selección completa. Abrir la proyección y cerrarla sin contraseña ni escrituras. Probar las operaciones de escritura únicamente con datos ficticios. Quedan pendientes pruebas físicas de desconexión y pérdida de alimentación.
 
+## Optimización de registros
+
+`Tests/OptimizerChecks.swift` usa registros ficticios en un directorio temporal. Comprueba las exclusiones y la protección de categoría, clientes activos, estado desconocido, medición parcial, ausencia de ahorro, interrupción, cambios de identidad, rechazo de colisiones y restauración byte por byte. Verifica la correspondencia de la estimación de la interfaz y el MCP, y la invalidación al excluir un registro. La prueba de integración comprueba las cuatro consultas de solo lectura.
+
+En Resumen, comprobar que la estimación no modifique registros, que las acciones de escritura queden bloqueadas con clientes abiertos y que una simulación no cree una entrada de compresión. Probar la recuperación solo con registros ficticios.
+
 ## Revisión pública
 
 - Revisar el diff y los archivos preparados, los metadatos de autores, las etiquetas y los nombres de las ramas. Ejecutar el detector sobre el historial completo antes de subirlo.

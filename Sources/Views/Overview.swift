@@ -58,6 +58,7 @@ extension Dashboard {
                     Label("Medición local", systemImage: "lock.shield").font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
+                optimizationCard
                 HStack(spacing: 12) {
                     counter(
                         "Disco libre", "internaldrive", sample.free, model.before?.free, .teal, .timeline,

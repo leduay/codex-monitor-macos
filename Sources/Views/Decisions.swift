@@ -128,8 +128,9 @@ extension Dashboard {
             LazyVStack(alignment: .leading, spacing: 14) {
                 heading(
                     "Registros de diagnóstico",
-                    "Solo se ofrecen registros .log de Codex sin cambios en siete días, entre 128 KiB y 16 MiB. Cada operación se confirma por separado y exige que Codex y ChatGPT ya estén cerrados."
+                    "Solo se ofrecen registros .log de Codex sin cambios en siete días, entre 128 KiB y 16 MiB. Confirma cada operación individual o revisa el lote desde Optimizar ahora. Se requiere que Codex y ChatGPT estén cerrados."
                 )
+                optimizationCard
                 if busy {
                     Label(
                         "En pausa. Puedes seguir trabajando. El monitor no cerrará aplicaciones.",
@@ -151,7 +152,11 @@ extension Dashboard {
                 if audit.candidates.isEmpty {
                     Text("No hay archivos que cumplan los criterios.").foregroundStyle(.secondary)
                 }
-                ForEach(audit.candidates) { item in logRow(item, false, busy || model.locked.contains(.logs)) }
+                ForEach(audit.candidates) { item in
+                    logRow(
+                        item, false,
+                        busy || model.locked.contains(.logs) || model.logExclusions.contains(item.reference))
+                }
             }.padding(22)
         }
         .alert(
@@ -181,6 +186,12 @@ extension Dashboard {
             }
             Spacer()
             Text(size(item.bytes)).monospacedDigit()
+            if !restore {
+                Button(model.logExclusions.contains(item.reference) ? "Incluir" : "Excluir") {
+                    model.exclude(item)
+                }
+                .disabled(model.working || model.scanning)
+            }
             Button(restore ? "Restaurar…" : "Comprimir…") {
                 model.logRestoring = restore
                 model.logPending = item

@@ -1,5 +1,12 @@
 # Historial
 
+## 0.6.0 · En evaluación
+
+- Resumen incorpora **Optimizar ahora** para estimar el ahorro de registros antiguos, excluir archivos, confirmar un lote, detenerlo entre registros y consultar los resultados. La compresión exige una reducción de los bloques ocupados y una copia comprobada.
+- **Historial y deshacer** recupera las copias coincidentes de hasta 20 lotes. Mantenimiento conserva la recuperación individual.
+- Tres consultas MCP nuevas para memoria, recomendaciones y simulación. El informe de la CLI y la consulta original conservan su formato.
+- [Hoja de ruta](ROADMAP.md) acordada hasta la distribución 1.0. El asistente previsto utiliza Codex mediante MCP local y Skill.
+
 ## 0.5.0 · En evaluación
 
 - Sesiones permite revisar la antigüedad por archivo o proyecto, ocultar nombres, proteger elementos y seleccionar por filtros. Las filas ocultas requieren revisión antes de continuar.

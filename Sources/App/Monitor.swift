@@ -4,6 +4,7 @@ import SwiftUI
 
 enum Page: String, CaseIterable, Identifiable {
     case home = "Resumen"
+    case assistant = "Asistente"
     case activity = "Medir tarea"
     case sites = "Sitios web"
     case changes = "Cambios"
@@ -21,6 +22,7 @@ enum Page: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String {
         switch self {
+        case .assistant: return "bubble.left.and.bubble.right"
         case .sites: return "network"
         case .activity: return "stopwatch"
         case .changes: return "arrow.left.arrow.right.square"
@@ -52,7 +54,7 @@ struct Dashboard: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $model.page) {
-                Section("Monitor") { links([.home, .activity, .changes, .advice, .timeline]) }
+                Section("Monitor") { links([.home, .assistant, .activity, .changes, .advice, .timeline]) }
                 Section("Explorar") { links([.disk, .projects, .sessions, .browser, .sites, .extensions, .jobs]) }
                 Section("Decidir") { links([.plan, .vault, .logs]) }
             }.navigationSplitViewColumnWidth(min: 185, ideal: 200, max: 250)
@@ -110,6 +112,7 @@ struct Dashboard: View {
                 } else {
                     switch model.page ?? .home {
                     case .home: overview
+                    case .assistant: AssistantView(model: model)
                     case .activity: ActivityView(model: model)
                     case .sites: WebSites(model: model)
                     case .changes: changesView
@@ -183,7 +186,20 @@ struct Dashboard: View {
             .sheet(isPresented: $model.optimizerOpen) {
                 OptimizerPanel(model: model).preferredColorScheme(appearance.colorScheme)
             }
-            .onAppear { model.refresh() }
+            .onAppear {
+                model.recoverProposal()
+                model.refresh()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                model.readProposal()
+            }
+            .task(id: model.page) {
+                guard model.page == .assistant || model.page == .home else { return }
+                while !Task.isCancelled {
+                    if !model.working { model.readProposal() }
+                    do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                }
+            }
             .task(id: model.activity?.id) {
                 guard let id = model.activity?.id else { return }
                 while !Task.isCancelled {
@@ -230,7 +246,11 @@ struct Dashboard: View {
 @main struct MonitorApp: App {
     init() {
         if CommandLine.arguments.contains("--mcp") {
-            MonitorBridge().serve()
+            let prefix = "--monitor-id="
+            let id = CommandLine.arguments.first(where: { $0.hasPrefix(prefix) }).map {
+                String($0.dropFirst(prefix.count))
+            }
+            MonitorBridge(registrationID: id).serve()
             exit(0)
         }
         if CommandLine.arguments.contains("--report") {

@@ -3,6 +3,16 @@ import SQLite3
 
 @main struct Checks {
     static func main() throws {
+        if CommandLine.arguments.contains("--mcp") {
+            guard let home = ProcessInfo.processInfo.environment["CODEX_HOME"], home.hasPrefix("/private/tmp/"),
+                let id = CommandLine.arguments.last, id.hasPrefix("--monitor-id=")
+            else { exit(1) }
+            MonitorBridge(
+                store: AssistantStore(directory: URL(fileURLWithPath: home).appendingPathComponent("test-state")),
+                registrationID: String(id.dropFirst("--monitor-id=".count))
+            ).serve()
+            return
+        }
         setbuf(stdout, nil)
         let fm = FileManager.default
         let root = URL(fileURLWithPath: "/private/tmp").appendingPathComponent(UUID().uuidString)
@@ -55,6 +65,7 @@ import SQLite3
         try optimizerChecks(root)
         try largeBackup(root)
         try bridgeChecks()
+        try assistantChecks(root)
         try changeChecks()
         try rendererChecks()
         trendChecks()

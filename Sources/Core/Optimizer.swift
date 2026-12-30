@@ -135,7 +135,7 @@ struct Optimizer {
                         run.after += change.output.bytes
                         run.diskBefore += change.beforeBlocks
                         run.diskAfter += change.afterBlocks
-                        if mode == .compress { run.references.insert(change.output.reference) }
+                        run.references.insert(mode == .compress ? change.output.reference : item.reference)
                     }
                     run.before += item.bytes
                     run.done += 1

@@ -1,6 +1,6 @@
 import Foundation
 
-let monitorVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.6.0"
+let monitorVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.7.0"
 
 /// Opt-in local MCP transport. No API for paths, prompts, process control or maintenance.
 final class MonitorBridge {
@@ -8,9 +8,13 @@ final class MonitorBridge {
     private var phase = Phase.start
     private let fetch: () throws -> Audit
     private let defaults: UserDefaults
+    private let store: AssistantStore
+    private let registrationID: String?
+    private var previousAccess: AssistantAccess?
     private var cached:
         (at: TimeInterval, locked: Bool, exclusions: Set<String>, preview: Data?, reports: [String: Data])?
-    private let tools = [
+    static var names: [String] { tools.map { $0.0 } }
+    private static let tools = [
         ("codex_resource_summary", "Aggregate resource usage. Sizes are not reclaimable space."),
         ("analyze_memory", "Group and renderer RSS, system swap. Shared RAM may be counted more than once."),
         ("get_recommendations", "Local recommendations for the current inventory and log protections."),
@@ -18,16 +22,53 @@ final class MonitorBridge {
             "simulate_optimization",
             "Old diagnostic logs only. Returns eligible bytes and an optional matching estimate calculated in the app. Never reads log contents or performs cleanup."
         ),
+        (
+            "propose_optimization",
+            "Queue the current eligible old-log batch for local review in Codex Monitor. Does not apply it. Only on explicit user request."
+        ),
+        (
+            "verify_results",
+            "Status and historical verified savings of the latest proposal. Check its proposalID before attributing results."
+        ),
     ]
-    init(defaults: UserDefaults = .standard, fetch: @escaping () throws -> Audit = { Scanner().run() }) {
+    init(
+        defaults: UserDefaults = .standard, store: AssistantStore = AssistantStore(),
+        registrationID: String? = nil, fetch: @escaping () throws -> Audit = { Scanner().run() }
+    ) {
         self.defaults = defaults
+        self.store = store
+        self.registrationID = registrationID
         self.fetch = fetch
     }
 
+    private func access() throws -> AssistantAccess {
+        let state = try store.read()
+        if let registrationID, state.registration?.id.uuidString != registrationID { throw AssistantError.denied }
+        if previousAccess != state.access { cached = nil }
+        previousAccess = state.access
+        return state.access
+    }
     private func report(_ name: String) throws -> Data? {
+        let policy = try access()
+        guard policy.allows(name) else { throw AssistantError.denied }
+        if name == "verify_results" {
+            guard var item = try store.read().proposal else {
+                return Data(#"{"status":"none"}"#.utf8)
+            }
+            item.validate(now: Date())
+            return try item.report()
+        }
         let now = ProcessInfo.processInfo.systemUptime
         let locked = defaults.stringArray(forKey: "locks")?.contains(Kind.logs.rawValue) == true
         let exclusions = Set(defaults.stringArray(forKey: "logExclusions") ?? [])
+        if name == "propose_optimization" {
+            let audit = try fetch()
+            let plan = OptimizationPlan(audit, protected: locked, excluding: exclusions)
+            guard !plan.items.isEmpty else { return Data(#"{"status":"unavailable"}"#.utf8) }
+            guard try access().allows(name) else { throw AssistantError.denied }
+            cached = nil
+            return try store.offer(plan).report()
+        }
         let preview = defaults.data(forKey: "logPreview")
         if let cached, now - cached.at < 30, cached.locked == locked, cached.exclusions == exclusions,
             cached.preview == preview
@@ -53,12 +94,12 @@ final class MonitorBridge {
                 "En Resumen abre Optimizar ahora y pulsa Calcular ahorro. El tamaño de los registros es solo el punto de partida."
             )
         }
-        if let swap = audit.sample.swap, swap > 0 {
+        if policy.metrics, let swap = audit.sample.swap, swap > 0 {
             tips.append(
                 "El intercambio ocupa disco y pertenece a todo el sistema. Compara su evolución con la memoria del navegador antes de intervenir."
             )
         }
-        if audit.sum([.browserCache, .mcpCache, .appCache]) > 0 {
+        if policy.metrics && audit.sum([.browserCache, .mcpCache, .appCache]) > 0 {
             tips.append(
                 "Las cachés pueden contener recursos necesarios sin conexión. Se excluyen de la optimización.")
         }
@@ -117,24 +158,32 @@ final class MonitorBridge {
         guard phase == .ready else { return error(-32002, "Not initialized") }
         switch method {
         case "tools/list":
-            let definitions: [[String: Any]] = tools.map { name, description in
-                [
-                    "name": name, "description": description + " Read-only. Up to 30 seconds old.",
+            guard let policy = try? access() else { return error(-32603, "Access unavailable") }
+            let definitions: [[String: Any]] = Self.tools.filter { policy.allows($0.0) }.map { name, description in
+                let writing = name == "propose_optimization"
+                return [
+                    "name": name,
+                    "description": description + (writing ? "" : " Read-only. Up to 30 seconds old."),
                     "inputSchema": [
                         "type": "object", "properties": [String: Any](), "additionalProperties": false,
                     ],
                     "annotations": [
-                        "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false,
-                        "idempotentHint": true,
+                        "readOnlyHint": !writing, "destructiveHint": false, "openWorldHint": false,
+                        "idempotentHint": !writing,
                     ],
                 ]
             }
             return response(["result": ["tools": definitions]])
         case "tools/call":
-            guard let name = params["name"] as? String, tools.contains(where: { $0.0 == name }),
+            guard let name = params["name"] as? String, Self.tools.contains(where: { $0.0 == name }),
                 params["arguments"] == nil || (params["arguments"] as? [String: Any])?.isEmpty == true
             else { return error(-32602, "Expected a supported tool without arguments") }
-            guard let data = try? report(name) else { return error(-32603, "Measurement unavailable") }
+            guard let policy = try? access(), policy.allows(name) else {
+                return error(-32602, "Tool disabled in Codex Monitor")
+            }
+            guard let data = try? report(name), (try? access()) == policy else {
+                return error(-32603, "Measurement unavailable")
+            }
             return response([
                 "result": [
                     "content": [["type": "text", "text": String(decoding: data, as: UTF8.self)]], "isError": false,

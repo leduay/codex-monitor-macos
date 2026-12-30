@@ -53,12 +53,39 @@ private final class OptimizationState: ObservableObject {
         stopping = false
         let total = restore?.restorable(model.audit.stored).count ?? plan.items.count
         result = OptimizationRun(mode: mode, total: total)
+        let linked = mode == .compress ? model.assistantReview : nil
+        let store = model.assistant
+        model.assistantNotice = ""
         task = Task.detached(priority: .utility) {
+            if let linked {
+                do {
+                    let prefs = UserDefaults.standard
+                    let fresh = OptimizationPlan(
+                        Scanner().run(),
+                        protected: prefs.stringArray(forKey: "locks")?.contains(Kind.logs.rawValue) == true,
+                        excluding: Set(prefs.stringArray(forKey: "logExclusions") ?? []))
+                    guard plan.fingerprint == fresh.fingerprint else { throw AssistantError.stale }
+                    try store.review(linked, plan: fresh, approve: true)
+                } catch {
+                    DispatchQueue.main.async {
+                        model.working = false
+                        model.assistantNotice =
+                            "La propuesta cambió, venció o no se pudo confirmar el estado de las apps. No se modificaron registros."
+                        model.readProposal()
+                        self.result = nil
+                        self.task = nil
+                        model.refresh(fromOptimizer: true)
+                    }
+                    return
+                }
+            }
             let run = Optimizer().run(plan: plan, mode: mode, undo: restore, cancelled: { Task.isCancelled }) {
                 update in
                 DispatchQueue.main.async {
                     self.result = update
                     model.recordOptimization(update)
+                    if let linked { try? store.record(linked, run: update, finished: false) }
+                    if mode == .restore { try? store.recordRestore(update.references) }
                 }
             }
             DispatchQueue.main.async {
@@ -73,6 +100,21 @@ private final class OptimizationState: ObservableObject {
                     }
                 } else {
                     model.recordOptimization(run)
+                    if mode == .restore {
+                        do { try store.recordRestore(run.references) } catch {
+                            model.assistantNotice =
+                                "Comprueba el historial. No se pudo comunicar la restauración al asistente."
+                        }
+                        model.readProposal()
+                    }
+                    if let linked {
+                        do { try store.record(linked, run: run, finished: true) } catch {
+                            model.assistantNotice =
+                                "No se pudo actualizar el resultado para el agente. Consulta el historial local."
+                        }
+                        model.assistantReview = nil
+                        model.readProposal()
+                    }
                     model.refresh(fromOptimizer: true)
                 }
                 self.task = nil
@@ -87,6 +129,11 @@ struct OptimizerPanel: View {
     @Environment(\.dismiss) var dismiss
     private var plan: OptimizationPlan { model.optimization }
     private var busy: Bool { model.scanning || model.working }
+    private var outdated: Bool {
+        guard let id = model.assistantReview else { return false }
+        guard let proposal = model.proposal, proposal.id == id, proposal.status == .pending else { return true }
+        return !proposal.matches(plan)
+    }
     private var estimate: SavingsPreview? {
         guard let value = model.logPreview, value.matches(plan) else { return nil }
         return value
@@ -104,6 +151,16 @@ struct OptimizerPanel: View {
             }.pickerStyle(.segmented).labelsHidden().disabled(model.working)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if !model.assistantNotice.isEmpty { Text(model.assistantNotice).foregroundStyle(.orange) }
+                    if model.assistantReview != nil {
+                        Label(
+                            outdated
+                                ? "Esta selección ya no coincide con la propuesta. Solicita otra o descártala."
+                                : "Propuesta de Codex · Solo se aplica al confirmar el lote en esta ventana.",
+                            systemImage: "bubble.left.and.bubble.right"
+                        )
+                        .foregroundStyle(outdated ? Color.orange : Color.teal)
+                    }
                     if let result = ui.result, !model.historyOpen || model.working { outcome(result) }
                     if model.historyOpen { history } else { review }
                 }.padding(2).frame(maxWidth: .infinity, alignment: .leading)
@@ -131,11 +188,13 @@ struct OptimizerPanel: View {
                             ui.undo = nil
                             ui.confirm = true
                         }
-                        .buttonStyle(.borderedProminent).disabled(busy || !plan.canApply || estimate?.count == 0)
+                        .buttonStyle(.borderedProminent).disabled(
+                            busy || !plan.canApply || outdated || estimate?.count == 0)
                     }
                 }
             }
         }.padding(22).frame(width: 680, height: 550)
+            .onDisappear { model.assistantReview = nil }
             .interactiveDismissDisabled(model.working)
             .alert(
                 ui.undo == nil ? "¿Comprimir los registros del lote?" : "¿Restaurar los registros disponibles?",

@@ -50,7 +50,11 @@ func optimizerChecks(_ root: URL) throws {
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
     prefs.set(try JSONEncoder().encode(measure), forKey: "logPreview")
-    let bridge = MonitorBridge(defaults: prefs) { initial }
+    let bridge = MonitorBridge(
+        defaults: prefs,
+        store: AssistantStore(
+            directory: URL(fileURLWithPath: "/private/tmp").appendingPathComponent(UUID().uuidString))
+    ) { initial }
     func request(_ data: String) -> String {
         String(decoding: bridge.receive(Data(data.utf8)) ?? Data(), as: UTF8.self)
     }

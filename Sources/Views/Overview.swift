@@ -58,6 +58,10 @@ extension Dashboard {
                     Label("Medición local", systemImage: "lock.shield").font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
+                if model.proposal?.status == .pending {
+                    Button("Codex ha preparado una propuesta · Revisar en Asistente") { model.page = .assistant }
+                        .buttonStyle(.link)
+                }
                 optimizationCard
                 HStack(spacing: 12) {
                     counter(

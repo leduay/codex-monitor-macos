@@ -5,7 +5,11 @@ func bridgeChecks() throws {
     let suite = "monitor.tests." + UUID().uuidString
     let prefs = UserDefaults(suiteName: suite)!
     defer { prefs.removePersistentDomain(forName: suite) }
-    let bridge = MonitorBridge(defaults: prefs) {
+    let bridge = MonitorBridge(
+        defaults: prefs,
+        store: AssistantStore(
+            directory: URL(fileURLWithPath: "/private/tmp").appendingPathComponent(UUID().uuidString))
+    ) {
         count += 1
         var audit = Audit()
         audit.sample.swap = 1234

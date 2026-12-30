@@ -50,6 +50,29 @@ class Model: ObservableObject {
     }
     @Published var fileFilter = "Todas"
     @Published var sheet: SessionAction?
+    let assistant = AssistantStore()
+    @Published var assistantReview: UUID?
+    @Published var assistantNotice = ""
+    @Published var proposal: AssistantProposal?
+    func readProposal() {
+        do {
+            var current = try assistant.read().proposal
+            current?.validate(now: Date())
+            proposal = current
+        } catch { proposal = nil }
+    }
+    func recoverProposal() {
+        if let item = try? assistant.read().proposal, item.status == .running,
+            NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+                .count == 1
+        {
+            _ = try? assistant.change { data in
+                guard data.proposal?.id == item.id, data.proposal?.status == .running else { return }
+                data.proposal?.status = item.verified > 0 ? .partial : .interrupted
+            }
+        }
+        readProposal()
+    }
     @Published var optimizerOpen = false
     @Published var historyOpen = false
     @Published var logExclusions = Set<String>() { didSet { updateOptimization() } }
@@ -68,8 +91,10 @@ class Model: ObservableObject {
         logHistory.record(run)
         defaults.set(try? JSONEncoder().encode(logHistory), forKey: "logHistory")
     }
-    func openOptimizer(history: Bool = false) {
+    func openOptimizer(history: Bool = false, proposalID: UUID? = nil) {
         guard !scanning && !working else { return }
+        assistantReview = proposalID
+        assistantNotice = ""
         historyOpen = history
         optimizerOpen = true
     }
@@ -105,6 +130,7 @@ class Model: ObservableObject {
             let response: String
             do {
                 try LogStorage().change(item, restore: restore)
+                if restore { try? self.assistant.recordRestore([item.reference]) }
                 response = restore ? "Registro restaurado y verificado." : "Registro comprimido y verificado."
             } catch { response = error.localizedDescription }
             DispatchQueue.main.async {

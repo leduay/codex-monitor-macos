@@ -1,5 +1,11 @@
 # Historial
 
+## 0.7.0 · En evaluación
+
+- [Asistente](Documentation/Asistente.md) permite conectar, comprobar, pausar y desconectar el servidor local y la Skill de Codex. Incluye tres consultas listas para copiar y una opción para abrir la aplicación de escritorio.
+- Los permisos separan estadísticas, recomendaciones y propuestas. Los cambios se comprueban en cada llamada.
+- El agente puede proponer un lote de registros antiguos y comprobar el resultado. La ejecución sigue requiriendo confirmación local. Se distinguen el ahorro verificado y las restauraciones posteriores.
+
 ## 0.6.0 · En evaluación
 
 - Resumen incorpora **Optimizar ahora** para estimar el ahorro de registros antiguos, excluir archivos, confirmar un lote, detenerlo entre registros y consultar los resultados. La compresión exige una reducción de los bloques ocupados y una copia comprobada.

@@ -12,7 +12,9 @@ Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fu
 
 En **Resumen** puedes [calcular el ahorro, comprimir y recuperar registros de diagnóstico antiguos](Documentation/Optimizar.md). La simulación funciona mientras trabajas. Para aplicar o deshacer una operación, el monitor requiere que Codex y ChatGPT estén cerrados. Antes de confirmar puedes excluir archivos. Los resultados indican cuánto cambió la ocupación en disco.
 
-La app funciona por sí sola. El [MCP local de solo lectura](Documentation/MCP.md) permite consultar desde Codex el consumo de memoria, las recomendaciones y el plan de optimización sin claves API adicionales. La conexión guiada y la Skill son el siguiente hito de la [hoja de ruta](ROADMAP.md).
+## Consultar desde Codex
+
+La app funciona por sí sola. En [Asistente](Documentation/Asistente.md) puedes conectar el servidor MCP local y la Skill sin claves API adicionales. Elige los permisos, comprueba la conexión y copia una consulta a tu conversación habitual. Las propuestas son opcionales. Cada cambio necesita revisión y confirmación en esta Mac. [Hoja de ruta](ROADMAP.md).
 
 ## ¿Qué está creciendo?
 
@@ -72,7 +74,7 @@ Las bibliotecas se enlazan estáticamente. Es posible indicar las rutas con ZSTD
 "dist/Codex Monitor.app/Contents/MacOS/CodexMonitor" --report
 ```
 
-El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` proporciona cuatro herramientas de consulta mediante entrada y salida estándar. No se registra automáticamente en ningún cliente. [Integración y límites de privacidad](Documentation/MCP.md).
+El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` ofrece cuatro consultas iniciales y dos herramientas opcionales de propuesta y verificación mediante entrada y salida estándar. La conexión guiada requiere confirmación. [Integración y límites de privacidad](Documentation/MCP.md).
 
 ## Desarrollo
 

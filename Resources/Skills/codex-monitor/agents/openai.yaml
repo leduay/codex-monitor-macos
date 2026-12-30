@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Monitor"
+  short_description: "Revisa el consumo de Codex y propone mejoras en tu Mac"
+  default_prompt: "Usa $codex-monitor para revisar el consumo de mi Mac y explicarme qué puedo mejorar sin interrumpir mi trabajo."

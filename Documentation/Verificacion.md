@@ -22,6 +22,14 @@ En la interfaz, comprobar la lista vacía y con filas, los tres aspectos, el avi
 
 En Resumen, comprobar que la estimación no modifique registros, que las acciones de escritura queden bloqueadas con clientes abiertos y que una simulación no cree una entrada de compresión. Probar la recuperación solo con registros ficticios.
 
+## Asistente y conexión MCP
+
+Las pruebas habituales incluyen permisos en vivo, revocación, rechazo de rutas, caducidad, colisiones de propuestas, revisión local y recuperación verificada. La prueba de integración compara la Skill distribuida con el código fuente y comprueba las respuestas permitidas y denegadas sin crear propuestas en el perfil real.
+
+Si la CLI de Codex está instalada, ejecuta `MONITOR_TEST_CODEX="$(command -v codex)" ./comprobar.sh` para añadir alta, comprobación y baja contra la CLI real. La prueba utiliza un perfil temporal, una entrada ajena simulada, una Skill modificada y un servidor de prueba sin acceso a las conversaciones del usuario. Las pruebas sin CLI siguen cubriendo el protocolo y las decisiones del motor.
+
+En una cuenta de prueba, comprobar los tres grupos de permisos, el botón de pausa, la apertura manual del chat, la revisión de un lote ficticio, la caducidad, la restauración y la retirada del registro y de la Skill. No enviar mensajes para verificar el portapapeles.
+
 ## Revisión pública
 
 - Revisar el diff y los archivos preparados, los metadatos de autores, las etiquetas y los nombres de las ramas. Ejecutar el detector sobre el historial completo antes de subirlo.

@@ -35,4 +35,4 @@ Los archivos comprimidos siguen en **Mantenimiento** aunque su lote deje de figu
 
 Solo registros propios con nombre y ruta de fecha reconocidos dentro de la carpeta de registros de Codex. Se exigen más de siete días sin modificaciones, un tamaño de 128 KiB a 16 MiB, un único enlace y comprobaciones de identidad, propietario y carpeta. El ahorro lógico debe superar 64 KiB y reducir los bloques asignados. Se comprueba un margen de escritura de 16 MiB además del tamaño de destino.
 
-Solo se ofrece compresión automática tras confirmar el lote. El monitor no vacía carpetas desconocidas ni toma el tamaño de una caché como garantía de espacio recuperable. Las consultas [MCP](MCP.md) no ejecutan acciones.
+Solo se ofrece compresión automática tras confirmar el lote. El monitor no vacía carpetas desconocidas ni toma el tamaño de una caché como garantía de espacio recuperable. El [MCP](MCP.md) puede presentar una propuesta si lo autorizas. Solo puedes confirmar la compresión desde la interfaz local.

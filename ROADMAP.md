@@ -23,6 +23,10 @@ En evaluación está el aviso de crecimiento sostenido en el renderizado. El sig
 
 ## 0.5 · Recuperación
 
+En evaluación están la revisión por edad, las protecciones de sesiones y carpetas, la simulación sin escritura y las copias por lotes con verificación independiente. Las pruebas ficticias incluyen cancelación, falta de margen calculada, cambio del origen y truncamiento.
+
+## Siguientes pruebas de recuperación
+
 - Probar cortes de energía, desconexiones del disco de destino, falta de espacio y cambios de formato.
 - Evaluar el respaldo de proyectos completos con manifiestos y restauraciones aisladas. Mantener fuera las credenciales y el estado de autenticación.
 - Evaluar acciones sobre cachés únicamente si se pueden separar del estado persistente y recuperar de forma comprobable.

@@ -92,6 +92,10 @@ El monitor lee únicamente rollout_path y cwd del archivo principal del índice 
 
 **Leer** procesa bloques de 64 KiB. Solo se muestran hasta 40 mensajes etiquetados como usuario o asistente con un máximo de 1.200 caracteres por mensaje. Las líneas superiores a 1 MiB se omiten. El límite de inspección es 128 MiB de entrada o salida y la ventana máxima de Zstandard es 32 MiB. Las cifras de una lectura parcial no son totales completos. La copia preserva los bytes originales independientemente de la vista previa.
 
+## Revisar varias sesiones
+
+Consulta [Sesiones y copias por lotes](Sesiones.md) para revisar la última modificación por proyecto, excluir conversaciones importantes, medir el resultado hipotético de comprimir JSONL y recuperar un archivo verificado.
+
 ## Copias de una sesión
 
 1. En Proyectos usa el menú de una sesión y elige **Crear copia cifrada**. Guarda una contraseña única de al menos 12 caracteres en tu gestor personal. El monitor no la conserva.

@@ -35,6 +35,19 @@ class Model: ObservableObject {
     @Published var byIncrease = false
     private var startingSizes: [String: Int64]?
     func increase(_ p: Project) -> Int64 { p.bytes - (startingSizes?[p.id] ?? 0) }
+    @Published var reviewCatalog = ReviewCatalog()
+    @Published var showSessionNames = false
+    @Published var reviewQuery = ReviewQuery()
+    @Published var sessionPlan = SessionPlan()
+    @Published var reviewNotice = ""
+    func reviewProject(_ id: String?) {
+        reviewQuery = ReviewQuery(days: id == nil ? 30 : 0, folder: id)
+        page = .sessions
+    }
+    func protect(_ key: String) {
+        sessionPlan.togglePin(key, in: reviewCatalog)
+        defaults.set(Array(sessionPlan.pins), forKey: "sessionProtection")
+    }
     @Published var fileFilter = "Todas"
     @Published var sheet: SessionAction?
     @Published var logPending: LogItem?
@@ -83,6 +96,7 @@ class Model: ObservableObject {
     @Published var metric = "Libre"
     let defaults = UserDefaults.standard
     init() {
+        sessionPlan.pins = Set(defaults.stringArray(forKey: "sessionProtection") ?? [])
         activityArchive = ActivityArchive(data: defaults.data(forKey: "activitySummaries"))
         if let data = defaults.data(forKey: "samples") {
             samples = (try? JSONDecoder().decode([Sample].self, from: data)) ?? []
@@ -175,13 +189,16 @@ class Model: ObservableObject {
     }
 
     func refresh(_ action: Measurement = .normal) {
-        guard !scanning && !working else { return }
+        guard !scanning && !working && sheet == nil else { return }
         if action == .startActivity && activity != nil { return }
         if action == .finishActivity && (activity == nil || samplingActivity) { return }
         scanning = true
         DispatchQueue.global(qos: .utility).async {
-            let measured = ScanCost.measure { Scanner().run(trackingStarts: true, sites: true) }
-            let result = measured.value
+            let measured = ScanCost.measure {
+                let audit = Scanner().run(trackingStarts: true, sites: true)
+                return (audit, ReviewCatalog(audit.ranked, at: audit.sample.id))
+            }
+            let (result, catalog) = measured.value
             let cost = ScanCost(
                 seconds: measured.elapsed, cpu: measured.cpu, resident: result.monitorRSS,
                 files: result.buckets.values.reduce(0) { $0 + $1.count })
@@ -193,6 +210,14 @@ class Model: ObservableObject {
                 self.scanCost = cost
                 self.processWatch.record(result.jobs, at: result.sample.id)
                 self.audit = result
+                self.reviewCatalog = catalog
+                let previousCount = self.sessionPlan.chosen.count
+                self.sessionPlan.reconcile(catalog)
+                let removed = previousCount - self.sessionPlan.chosen.count
+                if removed > 0 {
+                    self.reviewNotice =
+                        "Sesiones retiradas de la selección por cambios o falta de disponibilidad · \(removed)"
+                }
                 if self.siteBaseline == nil { self.rememberSites() }
                 switch action {
                 case .startActivity:

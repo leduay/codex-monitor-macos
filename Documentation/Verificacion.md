@@ -8,6 +8,14 @@
 4. Revisar Sitios web sin revelar nombres reales. Probar el agrupamiento, los formatos desconocidos y la ausencia de nombres en los informes mediante el conjunto de datos ficticios.
 5. Revisar CPU, duración y memoria propia en Diagnóstico. Comparar los mismos tipos de carga. Evitar extrapolar una medición aislada a otros equipos.
 
+## Sesiones y recuperación
+
+Ejecutar `./comprobar.sh`. En `Tests/SessionChecks.swift` se crean archivos JSONL y ZST ficticios. Se comprueba la edad límite, el alcance por proyecto, la selección oculta, la persistencia de la clave al cambiar de formato, las sustituciones, la falta de margen calculada y los enlaces. Se comparan el tamaño proyectado con el escrito y los bytes extraídos con cada original. También se detiene un lote tras un archivo, se verifica el primero y se rechazan una contraseña distinta y un archivo truncado.
+
+La prueba de rendimiento contrasta 30 consultas a una clasificación de 2.000 proyectos ficticios con 30 ordenaciones repetidas. Exige resultados equivalentes e imprime los tiempos locales. La preparación inicial queda fuera de ambos tiempos. No es una prueba del inventario completo ni se fija un umbral dependiente del equipo.
+
+En la interfaz, comprobar la lista vacía y con filas, los tres aspectos, el aviso al ocultar una fila marcada y el retorno a la selección completa. Abrir la proyección y cerrarla sin contraseña ni escrituras. Probar las operaciones de escritura únicamente con datos ficticios. Quedan pendientes pruebas físicas de desconexión y pérdida de alimentación.
+
 ## Revisión pública
 
 - Revisar el diff y los archivos preparados, los metadatos de autores, las etiquetas y los nombres de las ramas. Ejecutar el detector sobre el historial completo antes de subirlo.

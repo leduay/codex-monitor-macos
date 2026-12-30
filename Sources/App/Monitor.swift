@@ -9,6 +9,7 @@ enum Page: String, CaseIterable, Identifiable {
     case changes = "Cambios"
     case disk = "Almacenamiento"
     case projects = "Proyectos"
+    case sessions = "Sesiones"
     case jobs = "Procesos"
     case timeline = "Evolución"
     case plan = "Mi plan"
@@ -26,6 +27,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .home: return "square.grid.2x2"
         case .disk: return "internaldrive"
         case .projects: return "folder"
+        case .sessions: return "doc.text.magnifyingglass"
         case .jobs: return "waveform.path.ecg"
         case .timeline: return "chart.xyaxis.line"
         case .plan: return "checklist"
@@ -51,7 +53,7 @@ struct Dashboard: View {
         NavigationSplitView {
             List(selection: $model.page) {
                 Section("Monitor") { links([.home, .activity, .changes, .advice, .timeline]) }
-                Section("Explorar") { links([.disk, .projects, .browser, .sites, .extensions, .jobs]) }
+                Section("Explorar") { links([.disk, .projects, .sessions, .browser, .sites, .extensions, .jobs]) }
                 Section("Decidir") { links([.plan, .vault, .logs]) }
             }.navigationSplitViewColumnWidth(min: 185, ideal: 200, max: 250)
                 .safeAreaInset(edge: .top) {
@@ -118,6 +120,7 @@ struct Dashboard: View {
                         GeometryReader { frame in
                             projects.frame(width: frame.size.width, height: frame.size.height)
                         }
+                    case .sessions: SessionReview(model: model)
                     case .jobs:
                         GeometryReader { frame in
                             jobs.frame(width: frame.size.width, height: frame.size.height)
@@ -170,7 +173,12 @@ struct Dashboard: View {
         }.frame(minWidth: 980, minHeight: 690)
             .preferredColorScheme(appearance.colorScheme)
             .sheet(item: $model.sheet) { sheet in
-                SessionPanel(action: sheet).preferredColorScheme(appearance.colorScheme)
+                if case .batch(let batch) = sheet {
+                    BatchPanel(batch: batch, showNames: model.showSessionNames).preferredColorScheme(
+                        appearance.colorScheme)
+                } else {
+                    SessionPanel(action: sheet).preferredColorScheme(appearance.colorScheme)
+                }
             }
             .onAppear { model.refresh() }
             .task(id: model.activity?.id) {

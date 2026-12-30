@@ -5,10 +5,12 @@ enum SessionAction: Identifiable {
     case preview(SessionFile)
     case backup(SessionFile)
     case load(URL)
+    case batch(BatchProjection)
     var id: String {
         switch self {
         case .preview(let file): return "read" + file.id
         case .backup(let file): return "save" + file.id
+        case .batch: return "sessionBatch"
         case .load(let url): return "load" + url.path
         }
     }
@@ -16,6 +18,7 @@ enum SessionAction: Identifiable {
         switch self {
         case .preview: return "Lectura local"
         case .backup: return "Crear copia cifrada"
+        case .batch: return "Simular y conservar"
         case .load: return "Abrir copia cifrada"
         }
     }
@@ -33,7 +36,10 @@ extension Dashboard {
                     Text(
                         "En Proyectos abre el menú de la sesión y elige «Crear copia cifrada». Puedes guardarla en una unidad externa. La app comprueba la copia antes de confirmar el guardado."
                     )
-                    Button("Ir a Proyectos") { model.page = .projects }
+                    HStack {
+                        Button("Ir a Proyectos") { model.page = .projects }
+                        Button("Revisar varias sesiones…") { model.page = .sessions }
+                    }
                 }.panel()
                 VStack(alignment: .leading, spacing: 13) {
                     Label("Leer o recuperar una copia", systemImage: "key.fill").font(.title3.bold())
@@ -132,8 +138,9 @@ struct SessionPanel: View {
                         password
                         SecureField("Repetir contraseña", text: $state.confirmation).textFieldStyle(.roundedBorder)
                         Button("Elegir destino…") { save(file) }.buttonStyle(.borderedProminent).disabled(
-                            !valid || state.password != state.confirmation)
+                            !valid || !state.password.utf8.elementsEqual(state.confirmation.utf8))
                     }
+                case .batch: EmptyView()
                 case .load(let url):
                     Text(url.lastPathComponent).bold().lineLimit(1)
                     password
@@ -142,6 +149,14 @@ struct SessionPanel: View {
                             let pass = state.password
                             state.perform { try Vault.preview(url, password: pass) }
                         }.buttonStyle(.borderedProminent)
+                        Button("Verificar integridad") {
+                            let pass = state.password
+                            state.perform(
+                                {
+                                    try Vault.checkArchive(url, password: pass)
+                                    return nil
+                                }, success: "Contraseña e integridad verificadas. No se extrajo ningún archivo.")
+                        }
                         Button("Extraer archivo…") { state.extraction = true }
                     }.disabled(!valid)
                 }

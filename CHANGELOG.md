@@ -1,5 +1,12 @@
 # Historial
 
+## 0.5.0 · En evaluación
+
+- Sesiones permite revisar la antigüedad por archivo o proyecto, ocultar nombres, proteger elementos y seleccionar por filtros. Las filas ocultas requieren revisión antes de continuar.
+- La simulación Zstandard cuenta bytes en memoria. Se separan tamaño lógico, bloques ocupados, tamaño de copias y espacio liberado.
+- Copias por lotes con comprobación de capacidad, progreso, parada entre archivos y recuperación individual. Se puede verificar una copia sin extraerla.
+- La lista de proyectos y los órdenes por tamaño y antigüedad se preparan en segundo plano. CLI y MCP mantienen la misma salida agregada.
+
 ## 0.4.0 · En evaluación
 
 - Medir tarea compara los inventarios de inicio y cierre, mide picos de memoria, swap y disco, y permite guardar y comparar hasta diez resúmenes locales.

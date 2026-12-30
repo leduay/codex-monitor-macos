@@ -9,6 +9,17 @@ enum Vault {
     private static let chunk = 65536
     private static let overhead = crypto_secretstream_xchacha20poly1305_abytes()
 
+    static func archiveBytes(_ length: Int64) -> Int64 {
+        precondition(length > 0 && length <= maxBytes)
+        let blocks = length / Int64(chunk) + 1  // First block includes a format byte.
+        let prefix = magic.count + 16 + crypto_secretstream_xchacha20poly1305_headerbytes()
+        return Int64(prefix) + 1 + length + blocks * Int64(overhead)
+    }
+
+    static func checkArchive(_ url: URL, password: String) throws {
+        _ = try verify(url, password: password)
+    }
+
     private static func key(_ password: String, _ salt: Data) throws -> SymmetricKey {
         guard sodium_init() >= 0, password.count >= 12 && password.utf8.count <= 1024 else {
             throw ReadFailure.archive
@@ -27,7 +38,7 @@ enum Vault {
         return SymmetricKey(data: bytes)
     }
 
-    private static func validateDestination(_ url: URL, extension suffix: String, home: String) throws {
+    static func validateDestination(_ url: URL, extension suffix: String, home: String) throws {
         let path = url.path
         guard url.isFileURL, url.pathExtension == suffix, absolutePath(path),
             !path.utf8.contains(0), canonicalParent(url)

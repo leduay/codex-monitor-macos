@@ -20,6 +20,8 @@ Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fu
 | ¿Es un pico o sigue subiendo? | Navegador → Tendencia | [Consulta las cuatro mediciones](Documentation/Guia.md#cuándo-aparece-aumento-sostenido) y comprueba si también hay más procesos. |
 | ¿La RAM está afectando al disco? | Evolución → Swap | Compara el intercambio de todo el Mac con el espacio libre y el RSS. La coincidencia temporal es una pista. |
 | ¿Qué ocupa el navegador en disco? | Navegador → Perfil y caché | Los datos persistentes y los recursos temporales se miden por separado. |
+| ¿Qué proyectos llevan meses sin cambios en sus sesiones? | Sesiones → Todo el proyecto | [Filtra por antigüedad](Documentation/Sesiones.md), protege lo importante y compara JSONL con ZST. |
+| ¿Cuánto costaría guardar una copia? | Sesiones → Simular y copiar… | Calcula el tamaño de destino. Los originales se conservan. Verifica cada archivo desde Copias. |
 | ¿Qué son los archivos .jsonl.zst? | Proyectos → Leer | Son registros comprimidos con Zstandard. Puedes inspeccionar una vista limitada en memoria. |
 | ¿Qué puedo revisar sin perder trabajo? | Mi plan | Simula una selección y protege categorías. No ejecuta una limpieza. |
 

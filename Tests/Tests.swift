@@ -50,6 +50,7 @@ import SQLite3
             "OK · Índice, asignación, enlaces, antigüedad, perfil, caché, MCP, historial, privacidad e hijos de procesos"
         )
         try recoveryChecks(root)
+        try sessionChecks(root)
         try logChecks(root)
         try largeBackup(root)
         try bridgeChecks()

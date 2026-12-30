@@ -90,6 +90,13 @@ extension Dashboard {
                     Spacer()
                     Label("Simulación", systemImage: "eye").foregroundStyle(.indigo)
                 }.panel()
+                HStack {
+                    Label(
+                        "Sesiones · \(model.sessionPlan.chosen.count) en revisión",
+                        systemImage: "doc.text.magnifyingglass")
+                    Spacer()
+                    Button("Revisar sesiones") { model.page = .sessions }
+                }.panel()
                 ForEach(audit.ordered.filter(\.review)) { k in
                     VStack(alignment: .leading, spacing: 11) {
                         HStack {

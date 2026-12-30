@@ -86,6 +86,7 @@ enum Kind: String, CaseIterable, Codable, Identifiable {
 }
 struct SessionFile: Identifiable {
     let path: String, bytes: Int64, modified: Date, archived: Bool, identity: Identity
+    var eligibleSource: Bool = true
     var id: String { path }
 }
 struct Project: Identifiable {
@@ -200,7 +201,13 @@ struct Audit {
     var skipped = 0
     var indexOK = false
     var ordered: [Kind] { buckets.keys.sorted { buckets[$0]!.bytes > buckets[$1]!.bytes } }
-    var ranked: [Project] { projects.values.sorted { $0.bytes > $1.bytes } }
+    private(set) var ranked: [Project] = []
+    mutating func rankProjects() {
+        for id in Array(projects.keys) {
+            projects[id]?.files.sort { $0.bytes == $1.bytes ? $0.path < $1.path : $0.bytes > $1.bytes }
+        }
+        ranked = projects.values.sorted { $0.bytes == $1.bytes ? $0.id < $1.id : $0.bytes > $1.bytes }
+    }
     func sum(_ keys: Set<Kind>) -> Int64 { keys.reduce(0) { $0 + (buckets[$1]?.bytes ?? 0) } }
     func report() throws -> Data {
         let encoder = JSONEncoder()
@@ -342,7 +349,7 @@ final class Scanner {
             audit.projects[dir, default: Project(id: dir)].files.append(
                 SessionFile(
                     path: path, bytes: bytes, modified: modified, archived: kind == .archive,
-                    identity: Identity(st)))
+                    identity: Identity(st), eligibleSource: st.st_nlink == 1 && st.st_uid == getuid()))
             audit.projects[dir]!.bytes += bytes
         }
     }
@@ -367,6 +374,7 @@ final class Scanner {
             }
             visit(base, kind, [], info.st_dev)
         }
+        audit.rankProjects()
         audit.stored = LogStorage(home: home).saved()
         audit.candidates.sort { $0.bytes > $1.bytes }
         for (k, v) in audit.buckets { audit.sample.totals[k.rawValue] = v.bytes }

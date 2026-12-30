@@ -81,6 +81,10 @@ extension Dashboard {
                 }
                 Button("Procesos") { showJobs() }
             }
+            if let signal = report.swapCoincidence {
+                Label(signal.title, systemImage: "arrow.left.arrow.right").font(.headline).foregroundStyle(.orange)
+                Text(signal.body).fixedSize(horizontal: false, vertical: true)
+            }
             Text(
                 report.disk == nil
                     ? "Faltan datos del disco o cambió su capacidad. El swap corresponde a toda la Mac."

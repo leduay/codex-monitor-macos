@@ -57,5 +57,7 @@ import SQLite3
         try rendererChecks()
         trendChecks()
         try processChecks()
+        try activityChecks()
+        try siteChecks(root)
     }
 }

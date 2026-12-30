@@ -3,6 +3,21 @@ import Combine
 import SwiftUI
 
 class Model: ObservableObject {
+    enum Measurement { case normal, startActivity, finishActivity }
+    @Published var siteBaseline: WebStorage?
+    @Published var siteBaselineDate: Date?
+    @Published var activityKind = ActivityKind.browsing
+    @Published var activity: ActivityRun?
+    @Published var activityResult: ActivityResult?
+    @Published var activityArchive = ActivityArchive()
+    @Published var activityNotice = ""
+    @Published var pauseInventory = true
+    @Published var activityAuto = true
+    @Published var activityExpired = false
+    var inventoryPaused: Bool { activity != nil && !activityExpired && pauseInventory }
+    @Published var lastPulseCost: ScanCost?
+    @Published var scanCost: ScanCost?
+    @Published var samplingActivity = false
     @Published var audit = Audit()
     @Published var scanning = false
     @Published var scanSeconds: TimeInterval?
@@ -68,6 +83,7 @@ class Model: ObservableObject {
     @Published var metric = "Libre"
     let defaults = UserDefaults.standard
     init() {
+        activityArchive = ActivityArchive(data: defaults.data(forKey: "activitySummaries"))
         if let data = defaults.data(forKey: "samples") {
             samples = (try? JSONDecoder().decode([Sample].self, from: data)) ?? []
         }
@@ -122,20 +138,79 @@ class Model: ObservableObject {
         }
     }
 
-    func refresh() {
+    func rememberSites() {
+        guard audit.sample.issues == 0 else { return }
+        siteBaseline = audit.sites
+        siteBaselineDate = audit.sample.id
+    }
+
+    func storeActivity(_ item: ActivityResult, remove: Bool = false) {
+        var archive = activityArchive
+        if remove { archive.remove(item.id) } else { archive.insert(item) }
+        guard let data = try? archive.data() else {
+            activityNotice = "No se pudo preparar el historial local."
+            return
+        }
+        defaults.set(data, forKey: "activitySummaries")
+        activityArchive = archive
+    }
+
+    func pulse() {
+        guard let id = activity?.id, !scanning, !samplingActivity, !working, !measuringProcesses else { return }
+        samplingActivity = true
+        DispatchQueue.global(qos: .utility).async {
+            var measurement = Audit()
+            let measured = ScanCost.measure { measurement.measureSystem(home: NSHomeDirectory()) }
+            let cost = ScanCost(
+                seconds: measured.elapsed, cpu: measured.cpu, resident: measurement.monitorRSS, files: 0)
+            let point = Pulse(measurement.sample)
+            DispatchQueue.main.async {
+                self.samplingActivity = false
+                if self.activity?.id == id {
+                    self.lastPulseCost = cost
+                    self.activity?.record(point)
+                }
+            }
+        }
+    }
+
+    func refresh(_ action: Measurement = .normal) {
         guard !scanning && !working else { return }
+        if action == .startActivity && activity != nil { return }
+        if action == .finishActivity && (activity == nil || samplingActivity) { return }
         scanning = true
         DispatchQueue.global(qos: .utility).async {
-            let start = ProcessInfo.processInfo.systemUptime
-            let result = Scanner().run(trackingStarts: true)
-            let elapsed = ProcessInfo.processInfo.systemUptime - start
+            let measured = ScanCost.measure { Scanner().run(trackingStarts: true, sites: true) }
+            let result = measured.value
+            let cost = ScanCost(
+                seconds: measured.elapsed, cpu: measured.cpu, resident: result.monitorRSS,
+                files: result.buckets.values.reduce(0) { $0 + $1.count })
             DispatchQueue.main.async {
                 if self.startingSizes == nil && result.indexOK {
                     self.startingSizes = result.projects.mapValues(\.bytes)
                 }
-                self.scanSeconds = elapsed
+                self.scanSeconds = cost.seconds
+                self.scanCost = cost
                 self.processWatch.record(result.jobs, at: result.sample.id)
                 self.audit = result
+                if self.siteBaseline == nil { self.rememberSites() }
+                switch action {
+                case .startActivity:
+                    self.activityExpired = false
+                    self.activity = ActivityRun(kind: self.activityKind, start: result.sample)
+                    self.activityResult = nil
+                    self.activityNotice = ""
+                case .finishActivity:
+                    if let summary = self.activity?.finish(result.sample) {
+                        self.activityResult = summary
+                        self.activity = nil
+                        self.activityNotice = ""
+                    } else {
+                        self.activityNotice =
+                            "La hora cambió durante la medición. Reintenta o descarta esta actividad."
+                    }
+                case .normal: self.activity?.record(Pulse(result.sample))
+                }
                 self.scanning = false
                 self.samples = SampleHistory.adding(result.sample, to: self.samples)
                 self.defaults.set(try? JSONEncoder().encode(self.samples), forKey: "samples")

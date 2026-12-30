@@ -104,7 +104,9 @@ extension Audit {
                         id: "growth", title: "\(kind.rawValue) creció \(size(diff))", body: kind.advice,
                         category: kind))
             }
-            if let used = report.disk, used > GiB / 2, report.codex < used / 4 {
+            if let signal = report.swapCoincidence {
+                items.append(signal)
+            } else if let used = report.disk, used > GiB / 2, report.codex < used / 4 {
                 items.append(
                     Finding(
                         id: "outside", title: "El disco perdió \(size(used)) libres",

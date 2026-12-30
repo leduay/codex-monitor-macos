@@ -46,3 +46,5 @@ Para crear una versión, prueba en un árbol limpio, revisa los archivos registr
 Revisa el diff preparado con `git diff --cached`. El control de privacidad comprueba el índice de Git. Con `python3 Scripts/check_privacy.py --history` revisa además las revisiones disponibles, mensajes, etiquetas e identidades. Si detecta algo, devuelve el identificador abreviado del objeto y el tipo de hallazgo. Investígalo en local. No pegues el objeto en un informe público.
 
 Es un filtro heurístico. Las capturas, los mensajes y los archivos nuevos requieren revisión manual. GitHub Actions se ejecuta después de subir el código. Evita que los datos sensibles lleguen a la plataforma.
+
+La [lista de verificación de entregas](Documentation/Verificacion.md) cubre las pruebas manuales y la publicación.

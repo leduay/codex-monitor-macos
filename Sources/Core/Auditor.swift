@@ -144,7 +144,7 @@ func parseJob(_ line: Substring, trackingStarts: Bool) -> Job? {
     return job
 }
 
-func processes(trackingStarts: Bool = false) -> [Job]? {
+func processes(trackingStarts: Bool = false, observeSelf: ((Int64) -> Void)? = nil) -> [Job]? {
     let task = Process()
     let pipe = Pipe()
     task.executableURL = URL(fileURLWithPath: "/bin/ps")
@@ -160,7 +160,8 @@ func processes(trackingStarts: Bool = false) -> [Job]? {
     let parsed: [Job] = String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
         parseJob(line, trackingStarts: trackingStarts)
     }
-    guard parsed.contains(where: { $0.id == getpid() }) else { return nil }
+    guard let own = parsed.first(where: { $0.id == getpid() }) else { return nil }
+    observeSelf?(own.rss)
     return related(parsed)
 }
 struct RendererStats: Codable {
@@ -191,6 +192,8 @@ struct Audit {
     var sample = Sample()
     var buckets: [Kind: Bucket] = [:]
     var projects: [String: Project] = [:]
+    var monitorRSS: Int64?
+    var sites = WebStorage()
     var jobs: [Job]?
     var candidates: [LogItem] = []
     var stored: [LogItem] = []
@@ -258,6 +261,7 @@ private func projectIndex(_ root: String) -> [String: String]? {
 final class Scanner {
     let home: String
     var audit = Audit()
+    private var measureSites = false
     private var dirs: [String: String] = [:]
     private var seen = Set<String>()
     private let cutoff = Date().addingTimeInterval(-30 * 86400)
@@ -324,6 +328,7 @@ final class Scanner {
             audit.candidates.append(item)
         }
         let bytes = Int64(st.st_blocks) * 512
+        if measureSites && kind == .browser { audit.sites.record(parts, bytes: bytes) }
         let modified = Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec))
         audit.buckets[kind, default: Bucket()].bytes += bytes
         audit.buckets[kind]!.count += 1
@@ -341,28 +346,14 @@ final class Scanner {
             audit.projects[dir]!.bytes += bytes
         }
     }
-    func run(system: Bool = true, trackingStarts: Bool = false) -> Audit {
+    func run(system: Bool = true, trackingStarts: Bool = false, sites: Bool = false) -> Audit {
+        measureSites = sites
         var info = stat()
-        var fs = statfs()
         guard lstat(home, &info) == 0 else {
             audit.sample.issues += 1
             return audit
         }
-        if statfs(home, &fs) == 0 {
-            audit.sample.capacity = Int64(fs.f_blocks) * Int64(fs.f_bsize)
-            audit.sample.free = Int64(fs.f_bavail) * Int64(fs.f_bsize)
-        }
-        if system {
-            var swap = xsw_usage()
-            var length = MemoryLayout<xsw_usage>.size
-            if sysctlbyname("vm.swapusage", &swap, &length, nil, 0) == 0 {
-                audit.sample.swap = Int64(swap.xsu_used)
-            }
-            audit.jobs = processes(trackingStarts: trackingStarts)
-            audit.sample.rss = audit.jobs?.reduce(0) { $0 + $1.rss }
-            audit.sample.renders = audit.jobs?.filter(\.render).count
-            audit.sample.codexRenderers = audit.jobs.map(RendererStats.init)
-        }
+        audit.measureSystem(home: home, system: system, trackingStarts: trackingStarts)
         let roots: [(Kind, String)] = [
             (.other, ".codex"), (.runtime, ".cache/codex-runtimes"), (.app, "Library/Application Support/Codex"),
             (.appCache, "Library/Caches/Codex"), (.update, "Library/Caches/com.openai.codex"),
@@ -380,5 +371,29 @@ final class Scanner {
         audit.candidates.sort { $0.bytes > $1.bytes }
         for (k, v) in audit.buckets { audit.sample.totals[k.rawValue] = v.bytes }
         return audit
+    }
+}
+
+extension Audit {
+    // Cheap observations never traverse storage or open the project index.
+    mutating func measureSystem(home: String, system: Bool = true, trackingStarts: Bool = false) {
+        var fs = statfs()
+        if statfs(home, &fs) == 0 {
+            sample.capacity = Int64(fs.f_blocks) * Int64(fs.f_bsize)
+            sample.free = Int64(fs.f_bavail) * Int64(fs.f_bsize)
+        }
+        if system {
+            var swap = xsw_usage()
+            var length = MemoryLayout<xsw_usage>.size
+            if sysctlbyname("vm.swapusage", &swap, &length, nil, 0) == 0 {
+                sample.swap = Int64(swap.xsu_used)
+            }
+            var own: Int64?
+            jobs = processes(trackingStarts: trackingStarts) { own = $0 }
+            monitorRSS = own
+            sample.rss = jobs?.reduce(0) { $0 + $1.rss }
+            sample.renders = jobs?.filter(\.render).count
+            sample.codexRenderers = jobs.map(RendererStats.init)
+        }
     }
 }

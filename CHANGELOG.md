@@ -1,10 +1,14 @@
 # Historial
 
-## En desarrollo
+## 0.4.0 · En evaluación
 
+- Medir tarea compara los inventarios de inicio y cierre, mide picos de memoria, swap y disco, y permite guardar y comparar hasta diez resúmenes locales.
+- Sitios web agrupa el almacenamiento identificable de IndexedDB sin leer las bases. Los nombres se ocultan inicialmente y se excluyen de los informes.
+- Diagnóstico compara el coste de un inventario con una lectura ligera. Durante una tarea se pueden pausar los inventarios programados hasta una hora.
+- Cambios, Diagnóstico y los resúmenes destacan si el aumento del swap se parece al crecimiento del disco mientras los datos medidos de Codex cambian poco.
 - Procesos incorpora una medición rápida independiente del inventario y un orden por aumento de RSS. Distingue procesos nuevos, persistentes y ausentes. La tendencia individual se calcula en memoria.
 - Navegador distingue aumentos sostenidos de memoria de renderizado de los picos aislados. El detalle muestra las cuatro mediciones recientes junto al número de procesos y el swap del sistema.
-- Diagnóstico enlaza al detalle cuando se cumplen los criterios. Se reutiliza el historial local, sin sondeos adicionales ni cambios en las exportaciones CLI y MCP.
+- Diagnóstico enlaza al detalle cuando se cumplen los criterios. El análisis de tendencias reutiliza el historial local. Los informes CLI y MCP mantienen su formato.
 
 ## 0.3.1-beta.1
 

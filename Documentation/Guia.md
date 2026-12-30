@@ -1,5 +1,7 @@
 # Guía de uso y recuperación
 
+Para medir una tarea concreta consulta [Actividades](Actividades.md). Para identificar almacenamiento por origen y entender los límites de la atribución de memoria consulta [Sitios web](Sitios.md).
+
 ## Interpretar Cambios
 
 En Resumen pulsa **Ver cambios**. Al elegir un período, el resumen, el diagnóstico y el almacenamiento usan esa misma referencia mientras trabajas. Puedes volver a **Anterior** o **Fijada**. Para elegir una fecha concreta, pulsa **Fijar** en Evolución. Solo la referencia fija persiste entre aperturas. Proyectos sigue comparando los tamaños de las sesiones desde que abriste la ventana.

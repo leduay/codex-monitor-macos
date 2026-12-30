@@ -52,6 +52,9 @@ extension Dashboard {
                 HStack {
                     Text("Actividad de tu Mac").font(.title.bold())
                     Spacer()
+                    Button(model.activity == nil ? "Medir tarea" : "Ver tarea en curso") {
+                        model.page = .activity
+                    }
                     Label("Medición local", systemImage: "lock.shield").font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
@@ -180,6 +183,9 @@ extension Dashboard {
                 model.project = nil
                 model.fileFilter = "Todas"
                 model.page = .projects
+            case "swapDisk":
+                model.metric = "Swap"
+                model.page = .timeline
             case "outside": model.page = .changes
             case "web", "rendererTrend": model.page = .browser
             case "swap": showJobs()
@@ -215,6 +221,7 @@ extension Dashboard {
                 Stepper(
                     "Avisar en la ventana al bajar de \(limit) GiB libres", value: $limit, in: 5...100, step: 5
                 ).panel()
+                monitorCost
                 ForEach(audit.findings(previous: model.before, limit: limit, rendererTrend: model.rendererTrend)) {
                     item in finding(item).panel()
                 }

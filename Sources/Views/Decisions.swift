@@ -27,6 +27,10 @@ extension Dashboard {
                     "Navegador integrado",
                     "Compara la memoria de los procesos con el espacio que ocupa el navegador en disco."
                 )
+                HStack {
+                    Button("Ver disco por sitio") { model.page = .sites }
+                    Button("Medir una tarea") { model.page = .activity }
+                }
                 rendererPanel
                 inspectCard(.browser, "Perfil y datos de sitios · Disco")
                 inspectCard(.browserCache, "Caché del navegador · Disco")

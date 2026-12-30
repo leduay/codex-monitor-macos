@@ -27,6 +27,11 @@ assert [t["name"] for t in tools["result"]["tools"]] == ["codex_resource_summary
 summary = data["result"]["content"][0]["text"]
 assert json.loads(summary).keys() == report.keys()
 for raw in [summary, json.dumps(report)]:
+    decoded = json.loads(raw)
+    assert set(decoded) <= {"sample", "projects", "files", "unassigned", "skippedLinksOrMounts",
+                            "indexAvailable", "topFiveBytes", "compressed", "renderRSS", "processes"}
+    assert set(decoded["sample"]) <= {"id", "capacity", "free", "swap", "rss", "renders", "totals", "issues"}
+    assert all(isinstance(value, int) for value in decoded["sample"]["totals"].values())
     assert not any(x in raw for x in ["/Users/", "/Volumes/", ".jsonl", "rollout-", "Cookies", "cwd"])
 assert "error" in denied
 print("OK · CLI and MCP stdio smoke tests")

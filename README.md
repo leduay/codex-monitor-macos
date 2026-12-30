@@ -12,6 +12,9 @@ Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fu
 
 | Pregunta | Dónde mirar | Cómo interpretarlo |
 | --- | --- | --- |
+| ¿Qué cambia durante una tarea? | Medir tarea | [Compara dos actividades](Documentation/Actividades.md) y separa los picos de los cambios que persisten. |
+| ¿Qué sitios guardan más datos? | Sitios web | [Revisa el espacio atribuible](Documentation/Sitios.md) con los nombres ocultos inicialmente. |
+| ¿Cuánto cuesta medir? | Diagnóstico | Compara tiempo, CPU y RSS del monitor para un inventario y una lectura ligera. |
 | ¿Cuánta memoria usa el renderizado? | Navegador → Ver procesos | RSS de los procesos identificados. Pueden incluir la interfaz y compartir memoria. |
 | ¿Qué proceso creció más? | Navegador → Ver procesos → Mayor aumento | Pulsa **Medir solo procesos** para [comparar dos lecturas](Documentation/Guia.md#comparar-procesos-sin-volver-a-recorrer-el-disco) sin volver a recorrer el disco. |
 | ¿Es un pico o sigue subiendo? | Navegador → Tendencia | [Consulta las cuatro mediciones](Documentation/Guia.md#cuándo-aparece-aumento-sostenido) y comprueba si también hay más procesos. |

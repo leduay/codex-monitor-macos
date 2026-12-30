@@ -15,7 +15,13 @@ En evaluación está el aviso de crecimiento sostenido en el renderizado. El sig
 - Añadir interfaz bilingüe, revisar VoiceOver y probar más versiones de macOS.
 - Verificar la integración en distintos clientes MCP sin ampliar el acceso a conversaciones.
 
-## 0.4 · Recuperación
+## 0.4 · Actividad y almacenamiento web
+
+- Verificar mediciones de inicio a fin, comparación de resúmenes, límites de atribución por origen y consumo propio.
+- Comprobar la interfaz con perfiles vacíos y archivos de formatos desconocidos.
+- Ampliar la cobertura de pruebas con mediciones ficticias y separar claramente valores observados de estimaciones.
+
+## 0.5 · Recuperación
 
 - Probar cortes de energía, desconexiones del disco de destino, falta de espacio y cambios de formato.
 - Evaluar el respaldo de proyectos completos con manifiestos y restauraciones aisladas. Mantener fuera las credenciales y el estado de autenticación.

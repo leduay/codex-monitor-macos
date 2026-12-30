@@ -72,7 +72,7 @@ struct Finding: Identifiable {
 }
 
 extension Audit {
-    func findings(previous: Sample?, limit: Int) -> [Finding] {
+    func findings(previous: Sample?, limit: Int, rendererTrend: RendererTrend? = nil) -> [Finding] {
         var items: [Finding] = []
         if sample.issues > 0 || !indexOK {
             items.append(
@@ -90,6 +90,9 @@ extension Audit {
                         "Estás por debajo de tu aviso de \(limit) GiB. Antes de iniciar una descarga grande, elige un destino con espacio suficiente.",
                     category: nil))
         }
+        if let trend = rendererTrend, trend.points.last?.date == sample.id, let finding = trend.finding {
+            items.append(finding)
+        }
         if let report = StorageComparison(previous: previous, current: sample) {
             if let top = report.rows.max(by: { $0.difference < $1.difference }),
                 top.difference >= 64 * 1024 * 1024
@@ -101,7 +104,9 @@ extension Audit {
                         id: "growth", title: "\(kind.rawValue) creció \(size(diff))", body: kind.advice,
                         category: kind))
             }
-            if let used = report.disk, used > GiB / 2, report.codex < used / 4 {
+            if let signal = report.swapCoincidence {
+                items.append(signal)
+            } else if let used = report.disk, used > GiB / 2, report.codex < used / 4 {
                 items.append(
                     Finding(
                         id: "outside", title: "El disco perdió \(size(used)) libres",

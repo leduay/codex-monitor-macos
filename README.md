@@ -2,19 +2,34 @@
 
 [![Pruebas en macOS](https://github.com/leduay/codex-monitor-macos/actions/workflows/macOS.yml/badge.svg?branch=main)](https://github.com/leduay/codex-monitor-macos/actions/workflows/macOS.yml)
 
-**Beta 0.3.1 para macOS** · SwiftUI · Interfaz en español · [English overview](Documentation/English.md)
+**Beta para macOS** · [Versiones publicadas](https://github.com/leduay/codex-monitor-macos/releases) · SwiftUI · Interfaz en español · [English overview](Documentation/English.md)
 
 Una ventana para investigar por qué cambia el espacio libre mientras trabajas con Codex. Separa los datos locales, la memoria de los procesos y el intercambio de macOS. Puedes explorar sesiones comprimidas, preservar una conversación y evaluar acciones sin cerrar tu trabajo.
 
 Proyecto independiente sin afiliación con OpenAI. [Compilar desde el código fuente](#compilar-y-probar) · [Guía](Documentation/Guia.md) · [Seguridad](SECURITY.md) · [Colaborar](CONTRIBUTING.md)
 
+## Optimizar ahora
+
+En **Resumen** puedes [calcular el ahorro, comprimir y recuperar registros de diagnóstico antiguos](Documentation/Optimizar.md). La simulación funciona mientras trabajas. Para aplicar o deshacer una operación, el monitor requiere que Codex y ChatGPT estén cerrados. Antes de confirmar puedes excluir archivos. Los resultados indican cuánto cambió la ocupación en disco.
+
+## Consultar desde Codex
+
+La app funciona por sí sola. En [Asistente](Documentation/Asistente.md) puedes conectar el servidor MCP local y la Skill sin claves API adicionales. Elige los permisos, comprueba la conexión y copia una consulta a tu conversación habitual. Las propuestas son opcionales. Cada cambio necesita revisión y confirmación en esta Mac. [Hoja de ruta](ROADMAP.md).
+
 ## ¿Qué está creciendo?
 
 | Pregunta | Dónde mirar | Cómo interpretarlo |
 | --- | --- | --- |
+| ¿Qué cambia durante una tarea? | Medir tarea | [Compara dos actividades](Documentation/Actividades.md) y separa los picos de los cambios que persisten. |
+| ¿Qué sitios guardan más datos? | Sitios web | [Revisa el espacio atribuible](Documentation/Sitios.md) con los nombres ocultos inicialmente. |
+| ¿Cuánto cuesta medir? | Diagnóstico | Compara tiempo, CPU y RSS del monitor para un inventario y una lectura ligera. |
 | ¿Cuánta memoria usa el renderizado? | Navegador → Ver procesos | RSS de los procesos identificados. Pueden incluir la interfaz y compartir memoria. |
+| ¿Qué proceso creció más? | Navegador → Ver procesos → Mayor aumento | Pulsa **Medir solo procesos** para [comparar dos lecturas](Documentation/Guia.md#comparar-procesos-sin-volver-a-recorrer-el-disco) sin volver a recorrer el disco. |
+| ¿Es un pico o sigue subiendo? | Navegador → Tendencia | [Consulta las cuatro mediciones](Documentation/Guia.md#cuándo-aparece-aumento-sostenido) y comprueba si también hay más procesos. |
 | ¿La RAM está afectando al disco? | Evolución → Swap | Compara el intercambio de todo el Mac con el espacio libre y el RSS. La coincidencia temporal es una pista. |
 | ¿Qué ocupa el navegador en disco? | Navegador → Perfil y caché | Los datos persistentes y los recursos temporales se miden por separado. |
+| ¿Qué proyectos llevan meses sin cambios en sus sesiones? | Sesiones → Todo el proyecto | [Filtra por antigüedad](Documentation/Sesiones.md), protege lo importante y compara JSONL con ZST. |
+| ¿Cuánto costaría guardar una copia? | Sesiones → Simular y copiar… | Calcula el tamaño de destino. Los originales se conservan. Verifica cada archivo desde Copias. |
 | ¿Qué son los archivos .jsonl.zst? | Proyectos → Leer | Son registros comprimidos con Zstandard. Puedes inspeccionar una vista limitada en memoria. |
 | ¿Qué puedo revisar sin perder trabajo? | Mi plan | Simula una selección y protege categorías. No ejecuta una limpieza. |
 
@@ -31,7 +46,7 @@ En la barra superior puedes elegir **Claro**, **Oscuro** o **Sistema**. La prime
 3. En **Diagnóstico**, identifica cambios que justifican una revisión. Las recomendaciones se calculan localmente. La app no abre chats para generarlas.
 4. En **Proyectos**, filtra por carpeta y formato. **Leer** abre una vista limitada en memoria de la sesión elegida. El menú de la fila permite crear una copia cifrada.
 5. En **Mi plan**, simula una selección o protege categorías. La suma de la selección no garantiza el espacio recuperable.
-6. **Mantenimiento** es una operación independiente. Solo permite comprimir o restaurar un registro de diagnóstico por vez y pide confirmación. Requiere que ChatGPT y Codex ya estén cerrados.
+6. **Mantenimiento** permite gestionar registros individuales y acceder al mismo optimizador por lotes. Requiere que ChatGPT y Codex ya estén cerrados.
 
 La app no borra cachés, no mata procesos, no abre cookies ni escribe en las bases de Codex. El acceso a cada sitio sigue dependiendo de sus propias políticas de expiración. Consulta [la guía de uso y recuperación](Documentation/Guia.md) antes de intervenir.
 
@@ -59,9 +74,11 @@ Las bibliotecas se enlazan estáticamente. Es posible indicar las rutas con ZSTD
 "dist/Codex Monitor.app/Contents/MacOS/CodexMonitor" --report
 ```
 
-El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` proporciona una sola herramienta de consulta mediante entrada y salida estándar. No se registra automáticamente en ningún cliente. [Integración y límites de privacidad](Documentation/MCP.md).
+El informe JSON usa bytes y excluye nombres de proyectos, rutas, mensajes y argumentos de procesos. El modo `--mcp` ofrece cuatro consultas iniciales y dos herramientas opcionales de propuesta y verificación mediante entrada y salida estándar. La conexión guiada requiere confirmación. [Integración y límites de privacidad](Documentation/MCP.md).
 
 ## Desarrollo
+
+La rama `main` contiene cambios revisados y puede adelantarse a la última versión publicada. Para reproducir una entrega concreta, usa la etiqueta correspondiente en [Releases](https://github.com/leduay/codex-monitor-macos/releases). Las entregas en evaluación se identifican como *pre-release*.
 
 - [Historial de versiones](CHANGELOG.md)
 - [Próximos hitos](ROADMAP.md)

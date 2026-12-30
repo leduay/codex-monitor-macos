@@ -51,6 +51,20 @@ struct StorageComparison {
     }
     var residual: Int64? { disk.map { $0 - codex } }
 
+    // A timing clue only. Swap is system-wide and cannot be assigned to this app.
+    var swapCoincidence: Finding? {
+        guard let used = disk, used >= GiB / 4, abs(codex) <= used / 4,
+            let before = previous.swap, let after = current.swap, before >= 0, after > before
+        else { return nil }
+        let increase = after - before
+        guard abs(used - increase) <= used / 4 else { return nil }
+        return Finding(
+            id: "swapDisk", title: "El swap y la ocupación del disco crecieron a la vez",
+            body:
+                "El Mac ocupó \(size(used)) más y el swap subió \(size(increase)). Cambio en datos de Codex · \(delta(current.total,previous.total)). Comprueba la presión de memoria antes de revisar cachés. La coincidencia no identifica la causa.",
+            category: nil)
+    }
+
     init?(previous: Sample?, current: Sample) {
         guard let previous, previous.id < current.id, previous.issues == 0, current.issues == 0 else {
             return nil

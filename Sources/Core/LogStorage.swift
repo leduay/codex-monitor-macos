@@ -10,12 +10,19 @@ struct LogItem: Identifiable {
     var date: Date { Date(timeIntervalSince1970: Double(identity.seconds)) }
     var day: String { String(relative.prefix(10)) }
 }
+struct LogChange {
+    let output: LogItem
+    let beforeBlocks: Int64
+    let afterBlocks: Int64
+}
+
 enum StorageIssue: String, LocalizedError {
+    case space = "No se pudo confirmar espacio suficiente para escribir una copia segura."
     case busy =
         "Hay procesos de ChatGPT o Codex, o no se puede comprobar su estado. Espera hasta que termines tu trabajo."
     case existing = "Ya hay un archivo en destino. No se reemplazó."
     case corrupt = "No se pudo verificar la copia. Conserva ambos archivos."
-    case saving = "El ahorro sería inferior a 64 KiB. Se conserva el registro original."
+    case saving = "El registro no reduce suficientes bytes o bloques. Se conserva el original."
     var errorDescription: String? { rawValue }
 }
 
@@ -74,8 +81,31 @@ struct LogStorage {
         #endif
         guard processes()?.isEmpty == true else { throw StorageIssue.busy }
     }
+    private static func compress(_ data: Data) throws -> Data {
+        let packed = Data(SHA256.hash(data: data)) + (try (data as NSData).compressed(using: .lzfse) as Data)
+        guard packed.count + 65536 < data.count else { throw StorageIssue.saving }
+        guard try expand(packed) == data else { throw StorageIssue.corrupt }
+        return packed
+    }
+
+    /// Simulation never opens the destination for writing. Busy clients may continue working.
+    func preview(_ item: LogItem) throws -> Int64 {
+        guard Self.valid(item.relative) else { throw ReadFailure.unsafe }
+        let path = source + "/" + item.relative
+        try folder((path as NSString).deletingLastPathComponent, create: false)
+        let input = try LocalInput(path, expected: item.identity)
+        var info = stat()
+        guard fstat(input.handle.fileDescriptor, &info) == 0,
+            Self.candidate(item.relative, info) != nil
+        else { throw ReadFailure.changed }
+        let result = try Self.compress(input.bytes(limit: Self.cap))
+        try input.check()
+        return Int64(result.count)
+    }
+
     /// Operate on a single old diagnostic log. Only retire its source after re-reading and comparing both files.
-    func change(_ item: LogItem, restore: Bool) throws {
+    @discardableResult
+    func change(_ item: LogItem, restore: Bool) throws -> LogChange {
         try checkIdle()
         guard Self.valid(item.relative) else { throw ReadFailure.unsafe }
         let original = source + "/" + item.relative
@@ -90,33 +120,52 @@ struct LogStorage {
         else { throw StorageIssue.busy }
         if !restore && Self.candidate(item.relative, info) == nil { throw ReadFailure.unsafe }
         let sourceBytes = try input.bytes(limit: Self.cap)
-        let result: Data
-        if restore {
-            result = try Self.expand(sourceBytes)
-        } else {
-            result =
-                Data(SHA256.hash(data: sourceBytes))
-                + (try (sourceBytes as NSData).compressed(using: .lzfse) as Data)
-        }
-        if !restore {
-            guard result.count + 65536 < sourceBytes.count else { throw StorageIssue.saving }
-            guard try Self.expand(result) == sourceBytes else { throw StorageIssue.corrupt }
-        }
-        try folder((to as NSString).deletingLastPathComponent, create: true)
-        let fd = open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW_ANY, 0o600)
-        guard fd >= 0 else { throw StorageIssue.existing }
+        let result = try restore ? Self.expand(sourceBytes) : Self.compress(sourceBytes)
+        let parent = (to as NSString).deletingLastPathComponent
+        try folder(parent, create: true)
+        guard
+            let capacity = try URL(fileURLWithPath: parent).resourceValues(forKeys: [.volumeAvailableCapacityKey])
+                .volumeAvailableCapacity,
+            capacity >= result.count + 16 * 1024 * 1024
+        else { throw StorageIssue.space }
+        let temp = parent + "/." + UUID().uuidString + ".partial"
+        let fd = open(temp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW_ANY, 0o600)
+        guard fd >= 0 else { throw ReadFailure.write }
+        var published = false
+        defer { if !published { unlink(temp) } }
         let output = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         try output.write(contentsOf: result)
         var stamp = [info.st_atimespec, info.st_mtimespec]
         guard futimens(fd, &stamp) == 0 else { throw ReadFailure.write }
         try output.synchronize()
         try output.close()
-        let saved = try LocalInput(to)
+        let saved = try LocalInput(temp)
         guard try saved.bytes(limit: Self.cap) == result else { throw StorageIssue.corrupt }
+        var written = stat()
+        guard fstat(saved.handle.fileDescriptor, &written) == 0 else { throw ReadFailure.write }
+        let before = Int64(info.st_blocks) * 512
+        let after = Int64(written.st_blocks) * 512
+        guard restore || after < before else { throw StorageIssue.saving }
         try checkIdle()
         try input.check()
         try saved.check()
+        guard renamex_np(temp, to, UInt32(RENAME_EXCL)) == 0 else {
+            if errno == EEXIST { throw StorageIssue.existing }
+            throw ReadFailure.write
+        }
+        published = true
+        let final = try LocalInput(to, expected: saved.identity)
+        guard try final.bytes(limit: Self.cap) == result else { throw StorageIssue.corrupt }
+        try checkIdle()
+        try input.check()
+        try input.handle.seek(toOffset: 0)
+        guard try input.bytes(limit: Self.cap) == sourceBytes else { throw ReadFailure.changed }
+        try final.check()
+        try input.check()
         guard unlink(from) == 0 else { throw ReadFailure.write }
+        return LogChange(
+            output: LogItem(relative: item.relative, identity: final.identity),
+            beforeBlocks: before, afterBlocks: after)
     }
     private static func expand(_ data: Data) throws -> Data {
         var dest = Data(count: cap + 1)

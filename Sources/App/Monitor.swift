@@ -4,9 +4,13 @@ import SwiftUI
 
 enum Page: String, CaseIterable, Identifiable {
     case home = "Resumen"
+    case assistant = "Asistente"
+    case activity = "Medir tarea"
+    case sites = "Sitios web"
     case changes = "Cambios"
     case disk = "Almacenamiento"
     case projects = "Proyectos"
+    case sessions = "Sesiones"
     case jobs = "Procesos"
     case timeline = "Evolución"
     case plan = "Mi plan"
@@ -18,10 +22,14 @@ enum Page: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String {
         switch self {
+        case .assistant: return "bubble.left.and.bubble.right"
+        case .sites: return "network"
+        case .activity: return "stopwatch"
         case .changes: return "arrow.left.arrow.right.square"
         case .home: return "square.grid.2x2"
         case .disk: return "internaldrive"
         case .projects: return "folder"
+        case .sessions: return "doc.text.magnifyingglass"
         case .jobs: return "waveform.path.ecg"
         case .timeline: return "chart.xyaxis.line"
         case .plan: return "checklist"
@@ -46,8 +54,8 @@ struct Dashboard: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $model.page) {
-                Section("Monitor") { links([.home, .changes, .advice, .timeline]) }
-                Section("Explorar") { links([.disk, .projects, .browser, .extensions, .jobs]) }
+                Section("Monitor") { links([.home, .assistant, .activity, .changes, .advice, .timeline]) }
+                Section("Explorar") { links([.disk, .projects, .sessions, .browser, .sites, .extensions, .jobs]) }
                 Section("Decidir") { links([.plan, .vault, .logs]) }
             }.navigationSplitViewColumnWidth(min: 185, ideal: 200, max: 250)
                 .safeAreaInset(edge: .top) {
@@ -82,8 +90,12 @@ struct Dashboard: View {
                             .help(
                                 "Se mide al abrir y con ⌘R. La frecuencia automática solo se aplica con la app abierta."
                             )
-                        Text(polling ? "Mientras la app esté abierta" : "Al abrir y con ⌘R")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(
+                            model.inventoryPaused && polling
+                                ? "En pausa durante la tarea"
+                                : (polling ? "Mientras la app esté abierta" : "Al abrir y con ⌘R")
+                        )
+                        .font(.caption).foregroundStyle(.secondary)
                     }.padding(14)
                 }
         } detail: {
@@ -100,6 +112,9 @@ struct Dashboard: View {
                 } else {
                     switch model.page ?? .home {
                     case .home: overview
+                    case .assistant: AssistantView(model: model)
+                    case .activity: ActivityView(model: model)
+                    case .sites: WebSites(model: model)
                     case .changes: changesView
                     case .disk:
                         GeometryReader { frame in storage.frame(width: frame.size.width, height: frame.size.height)
@@ -108,7 +123,11 @@ struct Dashboard: View {
                         GeometryReader { frame in
                             projects.frame(width: frame.size.width, height: frame.size.height)
                         }
-                    case .jobs: jobs
+                    case .sessions: SessionReview(model: model)
+                    case .jobs:
+                        GeometryReader { frame in
+                            jobs.frame(width: frame.size.width, height: frame.size.height)
+                        }
                     case .timeline: evolution
                     case .plan: plan
                     case .browser: browserView
@@ -120,11 +139,14 @@ struct Dashboard: View {
                 }
                 Divider()
                 HStack {
+                    if model.activity != nil {
+                        Button("Tarea en curso") { model.page = .activity }.buttonStyle(.link)
+                    }
                     if model.scanning {
                         ProgressView().controlSize(.small)
                         Text("Actualizando…")
                     } else {
-                        Text("Medición · " + dateText(sample.id))
+                        Text("Inventario · " + dateText(sample.id))
                         if let seconds = model.scanSeconds {
                             Text("· " + seconds.formatted(.number.precision(.fractionLength(2))) + " s")
                                 .monospacedDigit().help("Duración del último inventario local")
@@ -154,16 +176,51 @@ struct Dashboard: View {
         }.frame(minWidth: 980, minHeight: 690)
             .preferredColorScheme(appearance.colorScheme)
             .sheet(item: $model.sheet) { sheet in
-                SessionPanel(action: sheet).preferredColorScheme(appearance.colorScheme)
+                if case .batch(let batch) = sheet {
+                    BatchPanel(batch: batch, showNames: model.showSessionNames).preferredColorScheme(
+                        appearance.colorScheme)
+                } else {
+                    SessionPanel(action: sheet).preferredColorScheme(appearance.colorScheme)
+                }
             }
-            .onAppear { model.refresh() }
+            .sheet(isPresented: $model.optimizerOpen) {
+                OptimizerPanel(model: model).preferredColorScheme(appearance.colorScheme)
+            }
+            .onAppear {
+                model.recoverProposal()
+                model.refresh()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                model.readProposal()
+            }
+            .task(id: model.page) {
+                guard model.page == .assistant || model.page == .home else { return }
+                while !Task.isCancelled {
+                    if !model.working { model.readProposal() }
+                    do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                }
+            }
+            .task(id: model.activity?.id) {
+                guard let id = model.activity?.id else { return }
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                    guard !Task.isCancelled, model.activity?.id == id else { return }
+                    guard model.activity?.allowsAutomatic(at: Date()) == true else {
+                        model.activityExpired = true
+                        model.activityNotice =
+                            "Pasó una hora. Vuelve a aplicarse la frecuencia habitual. Puedes finalizar o medir manualmente."
+                        return
+                    }
+                    if model.activityAuto && Date().timeIntervalSince(model.audit.sample.id) > 10 { model.pulse() }
+                }
+            }
             .task(id: cadence) {
                 let minutes = cadence
                 guard minutes > 0 else { return }
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(minutes * 60)) } catch { return }
                     guard !Task.isCancelled else { return }
-                    model.refresh()
+                    if !model.inventoryPaused { model.refresh() }
                 }
             }
     }
@@ -189,7 +246,11 @@ struct Dashboard: View {
 @main struct MonitorApp: App {
     init() {
         if CommandLine.arguments.contains("--mcp") {
-            MonitorBridge().serve()
+            let prefix = "--monitor-id="
+            let id = CommandLine.arguments.first(where: { $0.hasPrefix(prefix) }).map {
+                String($0.dropFirst(prefix.count))
+            }
+            MonitorBridge(registrationID: id).serve()
             exit(0)
         }
         if CommandLine.arguments.contains("--report") {

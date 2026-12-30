@@ -52,9 +52,17 @@ extension Dashboard {
                 HStack {
                     Text("Actividad de tu Mac").font(.title.bold())
                     Spacer()
+                    Button(model.activity == nil ? "Medir tarea" : "Ver tarea en curso") {
+                        model.page = .activity
+                    }
                     Label("Medición local", systemImage: "lock.shield").font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
+                if model.proposal?.status == .pending {
+                    Button("Codex ha preparado una propuesta · Revisar en Asistente") { model.page = .assistant }
+                        .buttonStyle(.link)
+                }
+                optimizationCard
                 HStack(spacing: 12) {
                     counter(
                         "Disco libre", "internaldrive", sample.free, model.before?.free, .teal, .timeline,
@@ -83,7 +91,8 @@ extension Dashboard {
                     Spacer()
                     Button("Ver diagnóstico") { model.page = .advice }.buttonStyle(.link)
                 }
-                let picks = audit.findings(previous: model.before, limit: limit)
+                let picks = audit.findings(
+                    previous: model.before, limit: limit, rendererTrend: model.rendererTrend)
                 if picks.isEmpty {
                     Text("Sin recomendaciones con las mediciones disponibles.").foregroundStyle(.secondary)
                 } else {
@@ -179,8 +188,11 @@ extension Dashboard {
                 model.project = nil
                 model.fileFilter = "Todas"
                 model.page = .projects
+            case "swapDisk":
+                model.metric = "Swap"
+                model.page = .timeline
             case "outside": model.page = .changes
-            case "web": model.page = .browser
+            case "web", "rendererTrend": model.page = .browser
             case "swap": showJobs()
             default: if let k = item.category { model.inspect(k) } else { model.page = .timeline }
             }
@@ -214,7 +226,10 @@ extension Dashboard {
                 Stepper(
                     "Avisar en la ventana al bajar de \(limit) GiB libres", value: $limit, in: 5...100, step: 5
                 ).panel()
-                ForEach(audit.findings(previous: model.before, limit: limit)) { item in finding(item).panel() }
+                monitorCost
+                ForEach(audit.findings(previous: model.before, limit: limit, rendererTrend: model.rendererTrend)) {
+                    item in finding(item).panel()
+                }
                 Text(
                     "Si el uso de disco crece, fija una referencia y revisa la evolución tras otra sesión de trabajo. Una coincidencia temporal no establece la causa."
                 ).foregroundStyle(.secondary)

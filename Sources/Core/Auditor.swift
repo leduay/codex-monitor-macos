@@ -86,6 +86,7 @@ enum Kind: String, CaseIterable, Codable, Identifiable {
 }
 struct SessionFile: Identifiable {
     let path: String, bytes: Int64, modified: Date, archived: Bool, identity: Identity
+    var eligibleSource: Bool = true
     var id: String { path }
 }
 struct Project: Identifiable {
@@ -101,6 +102,7 @@ struct Bucket {
 }
 struct Job: Identifiable {
     let id: Int, parent: Int, rss: Int64, cpu: Double, path: String
+    var started: String? = nil
     var name: String { (path as NSString).lastPathComponent }
     var render: Bool { name.contains("Renderer") }
     var codexRenderer: Bool {
@@ -125,12 +127,31 @@ func related(_ all: [Job]) -> [Job] {
     }
     return all.filter { ids.contains($0.id) }.sorted { $0.rss > $1.rss }
 }
-func processes() -> [Job]? {
+func parseJob(_ line: Substring, trackingStarts: Bool) -> Job? {
+    let pathIndex = trackingStarts ? 9 : 4
+    let fields = line.split(separator: " ", maxSplits: pathIndex, omittingEmptySubsequences: true)
+    guard fields.count == pathIndex + 1, let id = Int(fields[0]), let parent = Int(fields[1]),
+        let rss = Int64(fields[2]), rss >= 0, rss <= Int64.max / 1024, let cpu = Double(fields[3])
+    else { return nil }
+    var job = Job(
+        id: id, parent: parent, rss: rss * 1024, cpu: cpu,
+        path: String(fields[pathIndex]).trimmingCharacters(in: .whitespaces))
+    if trackingStarts && job.codexRenderer {
+        guard fields[7].count == 8, fields[7].split(separator: ":").count == 3,
+            Int(fields[6]) != nil, Int(fields[8]) != nil
+        else { return nil }
+        job.started = fields[4...8].joined(separator: " ")
+    }
+    return job
+}
+
+func processes(trackingStarts: Bool = false, observeSelf: ((Int64) -> Void)? = nil) -> [Job]? {
     let task = Process()
     let pipe = Pipe()
     task.executableURL = URL(fileURLWithPath: "/bin/ps")
-    task.arguments = ["-axww", "-o", "pid=,ppid=,rss=,%cpu=,comm="]
-    task.environment = ["LC_ALL": "C"]
+    let columns = trackingStarts ? "pid=,ppid=,rss=,%cpu=,lstart=,comm=" : "pid=,ppid=,rss=,%cpu=,comm="
+    task.arguments = ["-axww", "-o", columns]
+    task.environment = ["LC_ALL": "C", "TZ": "UTC"]
     task.standardOutput = pipe
     task.standardError = FileHandle.nullDevice
     do { try task.run() } catch { return nil }
@@ -138,15 +159,10 @@ func processes() -> [Job]? {
     task.waitUntilExit()
     guard task.terminationStatus == 0 else { return nil }
     let parsed: [Job] = String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
-        let f = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
-        guard f.count == 5, let id = Int(f[0]), let parent = Int(f[1]), let rss = Int64(f[2]),
-            let cpu = Double(f[3])
-        else { return nil }
-        return Job(
-            id: id, parent: parent, rss: rss * 1024, cpu: cpu,
-            path: String(f[4]).trimmingCharacters(in: .whitespaces))
+        parseJob(line, trackingStarts: trackingStarts)
     }
-    guard parsed.contains(where: { $0.id == getpid() }) else { return nil }
+    guard let own = parsed.first(where: { $0.id == getpid() }) else { return nil }
+    observeSelf?(own.rss)
     return related(parsed)
 }
 struct RendererStats: Codable {
@@ -177,13 +193,21 @@ struct Audit {
     var sample = Sample()
     var buckets: [Kind: Bucket] = [:]
     var projects: [String: Project] = [:]
+    var monitorRSS: Int64?
+    var sites = WebStorage()
     var jobs: [Job]?
     var candidates: [LogItem] = []
     var stored: [LogItem] = []
     var skipped = 0
     var indexOK = false
     var ordered: [Kind] { buckets.keys.sorted { buckets[$0]!.bytes > buckets[$1]!.bytes } }
-    var ranked: [Project] { projects.values.sorted { $0.bytes > $1.bytes } }
+    private(set) var ranked: [Project] = []
+    mutating func rankProjects() {
+        for id in Array(projects.keys) {
+            projects[id]?.files.sort { $0.bytes == $1.bytes ? $0.path < $1.path : $0.bytes > $1.bytes }
+        }
+        ranked = projects.values.sorted { $0.bytes == $1.bytes ? $0.id < $1.id : $0.bytes > $1.bytes }
+    }
     func sum(_ keys: Set<Kind>) -> Int64 { keys.reduce(0) { $0 + (buckets[$1]?.bytes ?? 0) } }
     func report() throws -> Data {
         let encoder = JSONEncoder()
@@ -244,6 +268,7 @@ private func projectIndex(_ root: String) -> [String: String]? {
 final class Scanner {
     let home: String
     var audit = Audit()
+    private var measureSites = false
     private var dirs: [String: String] = [:]
     private var seen = Set<String>()
     private let cutoff = Date().addingTimeInterval(-30 * 86400)
@@ -310,6 +335,7 @@ final class Scanner {
             audit.candidates.append(item)
         }
         let bytes = Int64(st.st_blocks) * 512
+        if measureSites && kind == .browser { audit.sites.record(parts, bytes: bytes) }
         let modified = Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec))
         audit.buckets[kind, default: Bucket()].bytes += bytes
         audit.buckets[kind]!.count += 1
@@ -323,32 +349,18 @@ final class Scanner {
             audit.projects[dir, default: Project(id: dir)].files.append(
                 SessionFile(
                     path: path, bytes: bytes, modified: modified, archived: kind == .archive,
-                    identity: Identity(st)))
+                    identity: Identity(st), eligibleSource: st.st_nlink == 1 && st.st_uid == getuid()))
             audit.projects[dir]!.bytes += bytes
         }
     }
-    func run(system: Bool = true) -> Audit {
+    func run(system: Bool = true, trackingStarts: Bool = false, sites: Bool = false) -> Audit {
+        measureSites = sites
         var info = stat()
-        var fs = statfs()
         guard lstat(home, &info) == 0 else {
             audit.sample.issues += 1
             return audit
         }
-        if statfs(home, &fs) == 0 {
-            audit.sample.capacity = Int64(fs.f_blocks) * Int64(fs.f_bsize)
-            audit.sample.free = Int64(fs.f_bavail) * Int64(fs.f_bsize)
-        }
-        if system {
-            var swap = xsw_usage()
-            var length = MemoryLayout<xsw_usage>.size
-            if sysctlbyname("vm.swapusage", &swap, &length, nil, 0) == 0 {
-                audit.sample.swap = Int64(swap.xsu_used)
-            }
-            audit.jobs = processes()
-            audit.sample.rss = audit.jobs?.reduce(0) { $0 + $1.rss }
-            audit.sample.renders = audit.jobs?.filter(\.render).count
-            audit.sample.codexRenderers = audit.jobs.map(RendererStats.init)
-        }
+        audit.measureSystem(home: home, system: system, trackingStarts: trackingStarts)
         let roots: [(Kind, String)] = [
             (.other, ".codex"), (.runtime, ".cache/codex-runtimes"), (.app, "Library/Application Support/Codex"),
             (.appCache, "Library/Caches/Codex"), (.update, "Library/Caches/com.openai.codex"),
@@ -362,9 +374,34 @@ final class Scanner {
             }
             visit(base, kind, [], info.st_dev)
         }
+        audit.rankProjects()
         audit.stored = LogStorage(home: home).saved()
         audit.candidates.sort { $0.bytes > $1.bytes }
         for (k, v) in audit.buckets { audit.sample.totals[k.rawValue] = v.bytes }
         return audit
+    }
+}
+
+extension Audit {
+    // Cheap observations never traverse storage or open the project index.
+    mutating func measureSystem(home: String, system: Bool = true, trackingStarts: Bool = false) {
+        var fs = statfs()
+        if statfs(home, &fs) == 0 {
+            sample.capacity = Int64(fs.f_blocks) * Int64(fs.f_bsize)
+            sample.free = Int64(fs.f_bavail) * Int64(fs.f_bsize)
+        }
+        if system {
+            var swap = xsw_usage()
+            var length = MemoryLayout<xsw_usage>.size
+            if sysctlbyname("vm.swapusage", &swap, &length, nil, 0) == 0 {
+                sample.swap = Int64(swap.xsu_used)
+            }
+            var own: Int64?
+            jobs = processes(trackingStarts: trackingStarts) { own = $0 }
+            monitorRSS = own
+            sample.rss = jobs?.reduce(0) { $0 + $1.rss }
+            sample.renders = jobs?.filter(\.render).count
+            sample.codexRenderers = jobs.map(RendererStats.init)
+        }
     }
 }

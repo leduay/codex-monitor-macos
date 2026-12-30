@@ -2,9 +2,20 @@ import Foundation
 
 func bridgeChecks() throws {
     var count = 0
-    let bridge = MonitorBridge {
+    let suite = "monitor.tests." + UUID().uuidString
+    let prefs = UserDefaults(suiteName: suite)!
+    defer { prefs.removePersistentDomain(forName: suite) }
+    let bridge = MonitorBridge(
+        defaults: prefs,
+        store: AssistantStore(
+            directory: URL(fileURLWithPath: "/private/tmp").appendingPathComponent(UUID().uuidString))
+    ) {
         count += 1
-        return Data("{}".utf8)
+        var audit = Audit()
+        audit.sample.swap = 1234
+        audit.jobs = []
+        audit.projects["DO_NOT_SHARE"] = Project(id: "DO_NOT_SHARE")
+        return audit
     }
     func ask(_ method: String, _ params: [String: Any] = [:], notify: Bool = false) -> String {
         var request: [String: Any] = ["jsonrpc": "2.0", "method": method, "params": params]
@@ -21,6 +32,15 @@ func bridgeChecks() throws {
     precondition(ask("tools/call", ["name": tool, "arguments": ["path": "wrong"]]).contains("error"))
     precondition(count == 0)
     for _ in 1...2 { precondition(ask("tools/call", ["name": tool]).contains("content")) }
+    for name in ["analyze_memory", "get_recommendations", "simulate_optimization"] {
+        let output = ask("tools/call", ["name": name])
+        precondition(output.contains("content") && !output.contains("DO_NOT_SHARE"))
+        precondition(ask("tools/call", ["name": name, "arguments": ["command": "bad"]]).contains("error"))
+    }
     precondition(count == 1)
+    precondition(ask("tools/call", ["name": "apply_optimization"]).contains("error"))
+    prefs.set([Kind.logs.rawValue], forKey: "locks")
+    let locked = ask("tools/call", ["name": "simulate_optimization"])
+    precondition(count == 2 && locked.contains("protegidos") && locked.contains("estimatedLogicalSavingsBytes"))
     print("OK · MCP de solo lectura, negociación, límites de argumentos y caché")
 }

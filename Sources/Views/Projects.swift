@@ -51,7 +51,7 @@ extension Dashboard {
             case "JSONL": return !f.compressed
             default: return true
             }
-        }.sorted { $0.bytes > $1.bytes }
+        }
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(p.id.isEmpty ? p.name : (p.id as NSString).abbreviatingWithTildeInPath).font(.headline)
@@ -62,7 +62,20 @@ extension Dashboard {
                 Picker("Sesiones", selection: $model.fileFilter) {
                     ForEach(["Todas", "Comprimidas", "JSONL", "Archivadas"], id: \.self) { Text($0) }
                 }.pickerStyle(.segmented).labelsHidden()
-                Text("\(files.count) sesiones · \(size(files.reduce(0){$0+$1.bytes}))").font(.callout.bold())
+                HStack {
+                    Text("\(files.count) sesiones · \(size(files.reduce(0){$0+$1.bytes}))").font(.callout.bold())
+                    Spacer()
+                    Button("Revisar por edad") { model.reviewProject(p.id) }
+                    if !p.id.isEmpty {
+                        let key = ReviewEntry.folderKey(p.id)
+                        let pinned = model.sessionPlan.pins.contains(key)
+                        Button {
+                            model.protect(key)
+                        } label: {
+                            Label(pinned ? "Desproteger" : "Proteger", systemImage: pinned ? "pin.fill" : "pin")
+                        }.help("Excluir todas las sesiones del proyecto de la selección por lotes")
+                    }
+                }
             }.padding(.horizontal)
             List(files) { file in
                 HStack(spacing: 12) {
